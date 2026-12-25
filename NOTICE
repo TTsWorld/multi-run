@@ -1,0 +1,21 @@
+multi-run
+Copyright 2026 the multi-run authors
+
+This product is licensed under the Apache License, Version 2.0. See LICENSE.
+
+----------------------------------------------------------------------------
+
+This product includes code adapted from MultiClaude
+(https://github.com/QuentinCar0n/multiclaude), licensed under the Apache
+License, Version 2.0. The upstream attribution notice reads:
+
+  MultiClaude
+  Copyright 2026 Soma Labs
+
+Each adapted file starts with a comment that names MultiClaude and says the
+file was modified. A copy of the upstream licence and a description of what was
+adapted are in ThirdPartyNotices/MultiClaude/.
+
+The rest of the upstream NOTICE covers the lid-closed part of its Keep Awake
+feature, which follows Insomnia by Krish Garg (MIT License). That feature is
+not included in multi-run, so that part of the notice does not apply here.

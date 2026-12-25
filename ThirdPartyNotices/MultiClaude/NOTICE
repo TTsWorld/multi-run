@@ -1,0 +1,8 @@
+MultiClaude (https://github.com/QuentinCar0n/multiclaude)
+Copyright 2026 Soma Labs
+Apache License 2.0. The license is in the LICENSE file next to this notice.
+
+Multi-run adapts MultiClaude's app copies, per-size icons, instance matching and correction, window
+activation, Terminal scripts, sign-in links, group name conversion on import, self-update, and the
+floating panel, menu bar icon, name field, notice rows, and app lifecycle, and modifies them to fit
+its own design. Source files adapted from MultiClaude keep an attribution line at the top.
