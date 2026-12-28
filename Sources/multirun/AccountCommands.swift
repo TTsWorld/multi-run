@@ -74,7 +74,10 @@ extension CLICommands {
             guard (args.count == 3 || args.count == 4 && args[3] == "--yes"), let client = ClientKind(rawValue: args[1]) else { throw Self.usage }
             let group = try selectedGroup(args[2], client: client, exact: true)
             let name = "\(client.rawValue)/\(group.name)"
-            guard args.count == 4 || confirm(L("将空分组“\(name)”的共享设置移到废纸篓？可以从废纸篓恢复。", "Move the shared settings of the empty group “\(name)” to the Trash? You can restore them from the Trash.")) else { throw MultiRunError(L("未删除分组。请在终端确认，或明确使用 --yes。", "The group wasn’t deleted. Confirm in Terminal, or use --yes.")) }
+            let question = client == .claude
+                ? L("将空分组“\(name)”共用的设置、Claude Code 会话历史和记忆移到废纸篓？清空之前可以恢复。", "Move the shared settings, Claude Code session history, and memory of the empty group “\(name)” to the Trash? You can restore them until you empty it.")
+                : L("将空分组“\(name)”共用的设置和技能移到废纸篓？清空之前可以恢复。", "Move the shared settings and skills of the empty group “\(name)” to the Trash? You can restore them until you empty it.")
+            guard args.count == 4 || confirm(question) else { throw MultiRunError(L("未删除分组。请在终端确认，或明确使用 --yes。", "The group wasn’t deleted. Confirm in Terminal, or use --yes.")) }
             let accounts = controller.accounts
             try await Task.detached(priority: .utility) { try accounts.deleteGroup(group) }.value
             output(L("已删除分组 \(name)。", "Deleted group \(name)."))

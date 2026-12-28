@@ -48,7 +48,9 @@ extension AppModel {
     func confirmDeleteGroup(_ group: ProfileGroup) {
         let alert = NSAlert()
         alert.messageText = L("删除空分组“\(group.name)”？", "Delete the empty group “\(group.name)”?")
-        alert.informativeText = L("共用的设置会移到废纸篓，可以从废纸篓恢复。", "Its shared settings will be moved to the Trash, where you can restore them.")
+        alert.informativeText = group.client == .claude
+            ? L("共用的设置、Claude Code 会话历史和记忆会移到废纸篓，清空之前可以恢复。", "Its shared settings, Claude Code session history, and memory will be moved to the Trash. You can restore them until you empty it.")
+            : L("共用的设置和技能会移到废纸篓，清空之前可以恢复。", "Its shared settings and skills will be moved to the Trash. You can restore them until you empty it.")
         alert.addButton(withTitle: L("移到废纸篓", "Move to Trash")); alert.addButton(withTitle: L("取消", "Cancel"))
         guard present(alert) == .alertFirstButtonReturn else { return }
         accountTask { try await self.deleteGroup(group) }
