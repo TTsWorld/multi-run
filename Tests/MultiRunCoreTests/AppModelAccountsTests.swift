@@ -55,6 +55,33 @@ final class AppModelAccountsTests: XCTestCase {
         do { _ = try await f.model.createGroup(.codex, name: "空白", seed: .empty); XCTFail("重名必须失败") } catch {}
         do { _ = try await f.model.createGroup(.claude, name: "默认账号", seed: .empty); XCTFail("保留名称必须失败") } catch {}
     }
+    func testClaudeGroupSeedsPointAtTheirOwnCopiedFolders() async throws {
+        let f = try AppModelFixture(), source = try f.profile()
+        let seeds: [(String, GroupSeed, URL)] = [
+            ("默认账号的设置", .defaultAccount, try f.files.directory("user/.claude")),
+            ("分身的设置", .profile(source), f.store.ownDirectories(for: source).home!)
+        ]
+        for (name, seed, origin) in seeds {
+            func settings(_ plugins: String) -> String {
+                "{\"a\":\"\(plugins)/plugins/x\",\"b\":\"\(origin.path)/hooks/x.sh\",\"c\":\"\(origin.path)/plugins-old/x\"}"
+            }
+            func files(_ home: String) -> [String: String] {
+                ["plugins/known_marketplaces.json": "{\"installLocation\":\"\(home)/plugins/marketplaces/m\"}",
+                 "plugins/installed_plugins.json": "{\"installPath\":\"\(home)/plugins/cache/p\"}",
+                 "settings.json": settings(home)]
+            }
+            try f.files.fm.createDirectory(at: origin.appendingPathComponent("plugins"), withIntermediateDirectories: true)
+            for (file, text) in files(origin.path) { try Data(text.utf8).write(to: origin.appendingPathComponent(file)) }
+            let group = try await f.model.createGroup(.claude, name: name, seed: seed)
+            let shared = f.store.groupHome(client: .claude, id: group.id)
+            for (file, text) in files(shared.path) {
+                XCTAssertEqual(try String(contentsOf: shared.appendingPathComponent(file), encoding: .utf8), text, "\(name) \(file)")
+            }
+            for (file, text) in files(origin.path) {
+                XCTAssertEqual(try Data(contentsOf: origin.appendingPathComponent(file)), Data(text.utf8), "\(name) \(file)")
+            }
+        }
+    }
     func testGroupingRunningProfileIsRejectedAndCodexStartupReconcilesLinks() async throws {
         let f = try AppModelFixture(), p = try f.profile(.codex)
         let group = try await f.model.createGroup(.codex, name: "团队", seed: .empty)

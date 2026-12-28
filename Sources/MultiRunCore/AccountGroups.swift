@@ -45,6 +45,13 @@ extension AccountOperations {
             if let origin, try FileSafety.exists(origin) {
                 let items: Set<String> = client == .claude ? ["CLAUDE.md", "skills", "plugins", "agents", "commands", "settings.json"] : Set(SharedLinks.items + ["skills"])
                 try tree.copy(from: origin, to: home, includingTopLevel: items, excludingPaths: ["skills/.system"])
+                if client == .claude {
+                    // 只改指向已复制目录的路径；hooks 等没复制的仍要指向来源。
+                    let files = ["plugins/known_marketplaces.json", "plugins/installed_plugins.json", "settings.json"]
+                    for folder in ["plugins", "skills", "agents", "commands"] {
+                        try PathRewriter.rewrite(in: home, files: files, from: origin.appendingPathComponent(folder), to: home.appendingPathComponent(folder))
+                    }
+                }
             } else { try FileSafety.privateDirectory(home) }
             if client == .codex {
                 for item in ["rules", "prompts", "skills"] { try FileSafety.privateDirectory(home.appendingPathComponent(item)) }
