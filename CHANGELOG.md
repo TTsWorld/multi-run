@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2 (preview)
+
+- Fixed: a Claude group started from existing settings still pointed at the original plugin folders, so changing plugins in the group could change the originals. Groups made with earlier versions aren’t corrected: start a new one from the default account’s settings. Session history stays in the old group.
+- Deleting a group now says what else goes to the Trash: Claude Code session history and memory, or Codex skills.
+
 ## 1.0.1 (preview)
 
 - The app is now called MultiRun, without the hyphen. Your profiles, their data and the `multirun` command are unchanged.

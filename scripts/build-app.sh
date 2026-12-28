@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "${0:A:h}/.."
 
-version=1.0.1
+version=1.0.2
 build_number=1
 architectures=("$(uname -m)")
 while (( $# )); do
