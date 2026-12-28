@@ -25,7 +25,7 @@ struct MultiRunMain {
         }
         do {
             guard let arguments = LaunchArguments(Array(CommandLine.arguments.dropFirst())) else {
-                throw MultiRunError(L("无法识别启动参数，请直接打开 Multi-run。", "Unrecognized launch arguments. Open Multi-run directly."))
+                throw MultiRunError(L("无法识别启动参数，请直接打开 MultiRun。", "Unrecognized launch arguments. Open MultiRun directly."))
             }
             Log.configure(file: paths.log)
             let updates = UpdateServices(paths: paths, options: options)

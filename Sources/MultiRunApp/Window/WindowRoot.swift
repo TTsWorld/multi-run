@@ -41,7 +41,7 @@ struct WindowRoot: View {
                     .tag(Page.accounts(client))
                 }
             }
-            Section("Multi-run") {
+            Section("MultiRun") {
                 Label(L("设置", "Settings"), systemImage: "gearshape").tag(Page.settings)
                 Label(L("关于", "About"), systemImage: "info.circle").tag(Page.about)
             }

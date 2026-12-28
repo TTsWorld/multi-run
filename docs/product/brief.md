@@ -1,6 +1,6 @@
-# multi-run 产品简报（免费开源版）
+# MultiRun 产品简报（免费开源版）
 
-2026-12-25。multi-run 免费、开源，许可证是 Apache-2.0。这里写它给谁用、解决什么、第一版要做到什么；已定和待定的事记在 `decisions.md`。
+2026-12-25。MultiRun 免费、开源，许可证是 Apache-2.0。这里写它给谁用、解决什么、第一版要做到什么；已定和待定的事记在 `decisions.md`。
 
 ## 给谁
 
@@ -8,7 +8,7 @@
 
 ## 解决什么
 
-Claude 桌面版在不同邮箱的账号之间切换要先退出登录。Codex 这边，OpenAI 帮助页只写了网页和手机端能切换账号（有一条用户评论说桌面版也能，没核实）。multi-run 给每个账号一份官方 App 的副本和独立的数据目录，几个账号可以同时开着。
+Claude 桌面版在不同邮箱的账号之间切换要先退出登录。Codex 这边，OpenAI 帮助页只写了网页和手机端能切换账号（有一条用户评论说桌面版也能，没核实）。MultiRun 给每个账号一份官方 App 的副本和独立的数据目录，几个账号可以同时开着。
 
 需求证据：Claude 桌面版多账号的[需求帖](https://github.com/anthropics/claude-code/issues/18435)有 1,265 个赞、287 条评论；Codex 的[同类帖](https://github.com/openai/codex/issues/4432)有 136 个赞。
 

@@ -15,14 +15,14 @@ final class MainMenuTests: XCTestCase {
 
     func testMenuTitlesAndShortcuts() throws {
         let menu = MainMenu(model: try AppModelFixture().model).menu
-        XCTAssertEqual(menu.items.map { $0.submenu!.title }, ["Multi-run", "文件", "编辑", "显示", "窗口", "帮助"])
+        XCTAssertEqual(menu.items.map { $0.submenu!.title }, ["MultiRun", "文件", "编辑", "显示", "窗口", "帮助"])
         XCTAssertEqual(menu.items.map { $0.submenu!.items.map(describe) }, [
-            ["关于 Multi-run", "检查更新…", "-", "设置… ⌘,", "-", "服务", "-", "隐藏 Multi-run ⌘H", "隐藏其他 ⌥⌘H", "全部显示", "-", "退出 Multi-run ⌘Q"],
+            ["关于 MultiRun", "检查更新…", "-", "设置… ⌘,", "-", "服务", "-", "隐藏 MultiRun ⌘H", "隐藏其他 ⌥⌘H", "全部显示", "-", "退出 MultiRun ⌘Q"],
             ["新建分身… ⌘N", "从其他工具导入…", "-", "关闭 ⌘W"],
             ["撤销 ⌘Z", "重做 ⇧⌘Z", "-", "剪切 ⌘X", "拷贝 ⌘C", "粘贴 ⌘V", "删除", "全选 ⌘A"],
             ["隐藏边栏 ⌃⌘S", "进入全屏幕 ⌃⌘F"],
-            ["最小化 ⌘M", "缩放", "-", "Multi-run", "-", "前置全部窗口"],
-            ["Multi-run 帮助"]
+            ["最小化 ⌘M", "缩放", "-", "MultiRun", "-", "前置全部窗口"],
+            ["MultiRun 帮助"]
         ])
         // 编辑菜单走响应链，输入框才能收到。
         XCTAssertTrue(menu.items[2].submenu!.items.allSatisfy { $0.target == nil })
@@ -38,7 +38,7 @@ final class MainMenuTests: XCTestCase {
         }
         try choose("设置…")
         XCTAssertEqual(f.model.page, .settings)
-        try choose("关于 Multi-run")
+        try choose("关于 MultiRun")
         XCTAssertEqual(f.model.page, .about)
         try choose("新建分身…")
         XCTAssertEqual(f.model.sheet, .newProfile(.claude))

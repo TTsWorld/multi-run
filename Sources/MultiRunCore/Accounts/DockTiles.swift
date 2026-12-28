@@ -130,7 +130,7 @@ public final class DockTiles {
 
     public func add(_ application: URL) throws {
         let path = FileSafety.realPath(application)
-        guard owned.contains(path) else { throw MultiRunError(L("只能添加 Multi-run 自己的启动器。", "Only Multi-run’s own launchers can be added.")) }
+        guard owned.contains(path) else { throw MultiRunError(L("只能添加 MultiRun 自己的启动器。", "Only MultiRun’s own launchers can be added.")) }
         try restorePending()
         var entries = try system.read()
         guard !entries.contains(where: { Self.canonicalPath(of: $0) == path }) else { return }

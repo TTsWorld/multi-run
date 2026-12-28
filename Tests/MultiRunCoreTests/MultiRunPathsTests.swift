@@ -20,7 +20,7 @@ final class MultiRunPathsTests: XCTestCase {
         }
         let normal = MultiRunPaths(home: f.root)
         XCTAssertFalse(normal.isIsolated)
-        XCTAssertEqual(normal.launchers.path, f.root.appendingPathComponent("Applications/Multi-run").path)
+        XCTAssertEqual(normal.launchers.path, f.root.appendingPathComponent("Applications/MultiRun").path)
         XCTAssertEqual(normal.log.path, f.root.appendingPathComponent("Library/Logs/MultiRun.log").path)
     }
 }

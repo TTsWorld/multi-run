@@ -114,7 +114,7 @@ struct ProfileSettingsSheet: View {
                     TextField(L("名称", "Name"), text: $form.values.name).focused($nameFocused)
                     LabeledContent(L("颜色", "Color")) { ColorSwatches(selection: $form.values.color) }
                     if form.canGroup { group(profile) }
-                    Toggle(L("随 Multi-run 打开", "Open with Multi-run"), isOn: $form.values.opensAtLaunch)
+                    Toggle(L("随 MultiRun 打开", "Open with MultiRun"), isOn: $form.values.opensAtLaunch)
                 }
                 launcher(profile)
                 details(profile)

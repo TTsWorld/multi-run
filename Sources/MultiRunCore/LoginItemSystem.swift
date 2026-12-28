@@ -17,7 +17,7 @@ public final class SystemLoginItem: LoginItemSystem {
             else { try SMAppService.mainApp.unregister() }
         } catch { throw MultiRunError(L("无法修改登录时启动：\(error.localizedDescription) 请检查系统设置的“登录项”。", "Couldn’t change Open at login: \(error.localizedDescription) Check Login Items in System Settings.")) }
         if enabled && SMAppService.mainApp.status == .requiresApproval {
-            throw MultiRunError(L("请在系统设置的“通用 → 登录项”中允许 Multi-run。", "Allow Multi-run in System Settings → General → Login Items."))
+            throw MultiRunError(L("请在系统设置的“通用 → 登录项”中允许 MultiRun。", "Allow MultiRun in System Settings → General → Login Items."))
         }
     }
 }

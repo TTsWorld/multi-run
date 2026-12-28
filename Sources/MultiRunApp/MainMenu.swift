@@ -12,19 +12,19 @@ final class MainMenu: NSObject, NSMenuItemValidation {
     init(model: AppModel) {
         self.model = model
         super.init()
-        let application = NSMenu(title: "Multi-run")
-        add(application, L("关于 Multi-run", "About Multi-run"), #selector(showAbout))
+        let application = NSMenu(title: "MultiRun")
+        add(application, L("关于 MultiRun", "About MultiRun"), #selector(showAbout))
         add(application, L("检查更新…", "Check for Updates…"), #selector(checkForUpdates))
         application.addItem(.separator())
         add(application, L("设置…", "Settings…"), #selector(showSettings), ",")
         application.addItem(.separator())
         add(application, L("服务", "Services")).submenu = services
         application.addItem(.separator())
-        add(application, L("隐藏 Multi-run", "Hide Multi-run"), #selector(NSApplication.hide(_:)), "h", target: nil)
+        add(application, L("隐藏 MultiRun", "Hide MultiRun"), #selector(NSApplication.hide(_:)), "h", target: nil)
         add(application, L("隐藏其他", "Hide Others"), #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option], target: nil)
         add(application, L("全部显示", "Show All"), #selector(NSApplication.unhideAllApplications(_:)), target: nil)
         application.addItem(.separator())
-        add(application, L("退出 Multi-run", "Quit Multi-run"), #selector(NSApplication.terminate(_:)), "q", target: nil)
+        add(application, L("退出 MultiRun", "Quit MultiRun"), #selector(NSApplication.terminate(_:)), "q", target: nil)
 
         let file = NSMenu(title: L("文件", "File"))
         add(file, L("新建分身…", "New Profile…"), #selector(newProfile), "n")
@@ -50,11 +50,11 @@ final class MainMenu: NSObject, NSMenuItemValidation {
         add(windows, L("最小化", "Minimize"), #selector(NSWindow.performMiniaturize(_:)), "m", target: nil)
         add(windows, L("缩放", "Zoom"), #selector(NSWindow.performZoom(_:)), target: nil)
         windows.addItem(.separator())
-        add(windows, "Multi-run", #selector(showMainWindow))
+        add(windows, "MultiRun", #selector(showMainWindow))
         windows.addItem(.separator())
         add(windows, L("前置全部窗口", "Bring All to Front"), #selector(NSApplication.arrangeInFront(_:)), target: nil)
 
-        add(help, L("Multi-run 帮助", "Multi-run Help"), #selector(showHelp))
+        add(help, L("MultiRun 帮助", "MultiRun Help"), #selector(showHelp))
 
         for submenu in [application, file, edit, view, windows, help] {
             let item = NSMenuItem(title: submenu.title, action: nil, keyEquivalent: "")

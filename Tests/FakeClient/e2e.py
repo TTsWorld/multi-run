@@ -179,7 +179,7 @@ class Harness:
             (app / "Contents/Resources").mkdir()
             shutil.copy2(binary, app / "Contents/MacOS/FakeClient")
             shutil.copy2(APP / "Contents/Resources/AppIcon.icns", app / "Contents/Resources/AppIcon.icns")
-            info = {"CFBundleName": "Multi-run 测试 " + client, "CFBundleIdentifier": "dev.multirun.fake" + client,
+            info = {"CFBundleName": "MultiRun 测试 " + client, "CFBundleIdentifier": "dev.multirun.fake" + client,
                     "CFBundleExecutable": "FakeClient", "CFBundlePackageType": "APPL", "CFBundleIconFile": "AppIcon",
                     "CFBundleShortVersionString": "1.0", "CFBundleVersion": "1", "LSUIElement": True,
                     "LSMinimumSystemVersion": "14.0", "MultiRunLogDirectory": str(self.log.parent)}
@@ -500,10 +500,10 @@ class Harness:
 
         # 先让它自己拿到锁，免得这里的探测抢在它前面。
         time.sleep(1)
-        self.wait(ready, "等待 Multi-run 取得临时 manager.lock")
+        self.wait(ready, "等待 MultiRun 取得临时 manager.lock")
 
     def restart_manager(self, environment=None):
-        self.check("重新启动前 Multi-run 正常退出", self.quit_manager())
+        self.check("重新启动前 MultiRun 正常退出", self.quit_manager())
         self.start_manager(environment)
 
     def correction_with_manager(self, entry):
@@ -582,7 +582,7 @@ class Harness:
     def quit_manager(self):
         if (not self.manager or self.manager not in self.children or self.manager.poll() is not None
                 or process_path(self.manager.pid) != MANAGER.resolve()):
-            raise RuntimeError("无法确认脚本启动的 Multi-run，已拒绝退出请求。")
+            raise RuntimeError("无法确认脚本启动的 MultiRun，已拒绝退出请求。")
         started = time.monotonic()
         subprocess.run([str(self.terminator), str(self.manager.pid), str(MANAGER.resolve())], check=True, timeout=5)
         status = self.manager.wait(timeout=max(0.01, 5 - (time.monotonic() - started)))
@@ -593,9 +593,9 @@ class Harness:
         if self.manager and self.manager.poll() is None:
             try:
                 if not self.quit_manager():
-                    errors.append("测试 Multi-run 未在 5 秒内正常退出。")
+                    errors.append("测试 MultiRun 未在 5 秒内正常退出。")
             except Exception as error:
-                errors.append("测试 Multi-run 正常退出失败：" + str(error))
+                errors.append("测试 MultiRun 正常退出失败：" + str(error))
                 # 正常退出已经记为失败；仅强制清理路径仍相符的本轮子进程。
                 if (self.manager in self.children and self.manager.poll() is None
                         and process_path(self.manager.pid) == MANAGER.resolve()):
@@ -646,7 +646,7 @@ def main():
         harness.english_commands()
         harness.launch_shows_window()
         harness.second_launch_and_control()
-        harness.check("Multi-run 经 terminateLater 正常退出且不超过 5 秒", harness.quit_manager())
+        harness.check("MultiRun 经 terminateLater 正常退出且不超过 5 秒", harness.quit_manager())
     except KeyboardInterrupt:
         harness.failed += 1
         print("失败：用户中断测试", flush=True)

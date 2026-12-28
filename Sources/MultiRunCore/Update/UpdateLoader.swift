@@ -16,7 +16,7 @@ public struct SystemUpdateLoader: UpdateLoading {
             let session = URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
             var request = URLRequest(url: url)
             request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-            request.setValue("Multi-run", forHTTPHeaderField: "User-Agent")
+            request.setValue("MultiRun", forHTTPHeaderField: "User-Agent")
             session.dataTask(with: request).resume()
             session.finishTasksAndInvalidate()
         }

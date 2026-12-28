@@ -109,7 +109,7 @@ final class LanguageTests: XCTestCase {
         model.chooseLanguage(.chinese)
         runLoop()
         XCTAssertEqual(quits, 0)
-        XCTAssertTrue(model.notices.contains("无法重新打开 Multi-run：合成失败"), "\(model.notices)")
+        XCTAssertTrue(model.notices.contains("无法重新打开 MultiRun：合成失败"), "\(model.notices)")
     }
 
     func testTheNewInstanceStartsOnlyAfterTheOldOneExits() throws {

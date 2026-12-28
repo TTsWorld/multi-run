@@ -93,10 +93,10 @@ struct PanelView: View {
     private var footer: some View {
         VStack(spacing: 0) {
             Divider().padding(.horizontal, 14).padding(.top, 4).padding(.bottom, 5)
-            footerButton(L("打开 Multi-run", "Open Multi-run"), icon: "macwindow") {
+            footerButton(L("打开 MultiRun", "Open MultiRun"), icon: "macwindow") {
                 model.openWindow(closingPanel: close)
             }
-            footerButton(L("退出 Multi-run", "Quit Multi-run"), icon: "power") {
+            footerButton(L("退出 MultiRun", "Quit MultiRun"), icon: "power") {
                 model.quitApplication { model.onQuitApplication?() ?? false }
             }
             .keyboardShortcut("q", modifiers: .command)

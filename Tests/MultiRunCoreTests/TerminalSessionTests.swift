@@ -30,7 +30,7 @@ final class TerminalSessionTests: XCTestCase {
         let p = try f.store.create(client: .codex, name: "工作")
         let script = try TerminalSession.script(profile: p, directories: f.store.directories(for: p), application: app)
         XCTAssertTrue(script.contains(SystemCommands.quote(executable.path)))
-        XCTAssertTrue(script.contains("要继续使用这个账号，请从 Multi-run 重新打开"))
+        XCTAssertTrue(script.contains("要继续使用这个账号，请从 MultiRun 重新打开"))
         XCTAssertFalse(script.contains("exec zsh"))
         // 客户端的退出码要原样传出去。
         let file = f.root.appendingPathComponent("session.command")
@@ -59,7 +59,7 @@ final class TerminalSessionTests: XCTestCase {
         for client in ClientKind.allCases {
             let script = try TerminalSession.script(profile: .system(client), directories: ProfileDirectories(data: nil, home: nil))
             XCTAssertFalse(script.contains("exec "))
-            XCTAssertTrue(script.contains("要继续使用这个账号，请从 Multi-run 重新打开"))
+            XCTAssertTrue(script.contains("要继续使用这个账号，请从 MultiRun 重新打开"))
             XCTAssertTrue(script.contains("exit "))
         }
     }

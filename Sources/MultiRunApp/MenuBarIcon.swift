@@ -36,7 +36,7 @@ enum MenuBarIcon {
             return true
         }
         image.isTemplate = tint == nil
-        image.accessibilityDescription = "Multi-run"
+        image.accessibilityDescription = "MultiRun"
         return image
     }
 }

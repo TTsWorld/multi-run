@@ -2,7 +2,7 @@ import Foundation
 import Darwin
 
 enum AccountsDiagnostics {
-    static var output: (String) -> Void = { FileHandle.standardError.write(Data((L("Multi-run：", "Multi-run: ") + $0 + "\n").utf8)) }
+    static var output: (String) -> Void = { FileHandle.standardError.write(Data((L("MultiRun：", "MultiRun: ") + $0 + "\n").utf8)) }
     static func write(_ message: String) { output(message) }
 }
 

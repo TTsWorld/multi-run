@@ -76,7 +76,7 @@ extension InstanceController {
         try store.validateGroups(store.loadGroups(), profiles: [proposed])
         let running = try accountIsRunning(profile)
         guard !running || quit else {
-            throw MultiRunError(L("分身仍在运行，请先退出客户端；在 Multi-run 里可以选择“退出并更改”。", "The profile is still running. Quit the client first, or choose “Quit and Change” in Multi-run."))
+            throw MultiRunError(L("分身仍在运行，请先退出客户端；在 MultiRun 里可以选择“退出并更改”。", "The profile is still running. Quit the client first, or choose “Quit and Change” in MultiRun."))
         }
         var stoppedForOperation = false
         var warnings: [String]

@@ -198,7 +198,7 @@ public final class ProfileStore {
     @discardableResult
     public func importProfile(client: ClientKind, name raw: String, data: URL, home: URL? = nil) throws -> Profile {
         try withLoadedProfiles { profiles in
-            guard !isManagedPath(data) else { throw MultiRunError(L("Multi-run 自己的分身目录不能这样导入，请用“从其他工具导入…”找回。", "Folders created by Multi-run can’t be imported this way. Use “Import from Other Tools…” to bring them back.")) }
+            guard !isManagedPath(data) else { throw MultiRunError(L("MultiRun 自己的分身目录不能这样导入，请用“从其他工具导入…”找回。", "Folders created by MultiRun can’t be imported this way. Use “Import from Other Tools…” to bring them back.")) }
             let proposed = Self.availableName(raw, usedNames: profiles.filter { $0.client == client }.map(\.name))
             let name = try validName(proposed, client: client, in: profiles)
             var isDirectory: ObjCBool = false
@@ -509,12 +509,12 @@ public final class ProfileStore {
         let trash = trash ?? trashSystem.moveToTrash
         // 占用扫描可能遍历大量进程，期间不能挡住其他配置的列表操作。
         let loaded = try load(), current = loaded[try index(of: profile, in: loaded)]
-        guard current.origin == .managed else { throw MultiRunError(L("只能删除 Multi-run 创建的分身；导入的分身请从列表移除。", "Only profiles created by Multi-run can be deleted. Remove imported profiles from the list instead.")) }
+        guard current.origin == .managed else { throw MultiRunError(L("只能删除 MultiRun 创建的分身；导入的分身请从列表移除。", "Only profiles created by MultiRun can be deleted. Remove imported profiles from the list instead.")) }
         guard try !isRunning(current) else { throw MultiRunError(L("分身仍在运行，请先退出客户端后再删除。", "The profile is still running. Quit the client before deleting it.")) }
         try FileSafety.require(paths.profiles, type: S_IFDIR)
         let root = managedRoot(for: current)
         guard root.deletingLastPathComponent().standardizedFileURL.path == paths.profiles.standardizedFileURL.path else {
-            throw MultiRunError(L("分身不在自有根目录下，已停止删除。请恢复原目录。", "The profile isn’t inside Multi-run’s folder, so it wasn’t deleted. Restore the original folder."))
+            throw MultiRunError(L("分身不在自有根目录下，已停止删除。请恢复原目录。", "The profile isn’t inside MultiRun’s folder, so it wasn’t deleted. Restore the original folder."))
         }
         if try FileSafety.exists(root) {
             try requireUnusedSingleton(ownDirectories(for: current).data!)

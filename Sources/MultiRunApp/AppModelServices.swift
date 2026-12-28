@@ -58,7 +58,7 @@ extension AppModel {
         Task { [weak self] in self?.updater.relaunchConditionsChanged() }
     }
 
-    // isRestart：应用自己为更新或换语言重开的，不再打开"随 Multi-run 打开"的分身。
+    // isRestart：应用自己为更新或换语言重开的，不再打开"随 MultiRun 打开"的分身。
     func start(isRestart: Bool = false) {
         guard !started, !terminating else { return }
         started = true

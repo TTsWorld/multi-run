@@ -55,8 +55,8 @@ import MultiRunCore
             release = available
             canInstall = updater.canInstall
             let version = updater.version
-            alert.informativeText = L("当前版本是 \(version)。关掉 Multi-run 窗口或切到其他应用后，会安装并重启，客户端窗口会保留。",
-                                      "You have \(version). After you close the Multi-run window or switch to another app, the update is installed and Multi-run reopens. Client windows stay open.")
+            alert.informativeText = L("当前版本是 \(version)。关掉 MultiRun 窗口或切到其他应用后，会安装并重启，客户端窗口会保留。",
+                                      "You have \(version). After you close the MultiRun window or switch to another app, the update is installed and MultiRun reopens. Client windows stay open.")
             addButton(canInstall ? L("安装", "Install") : L("打开下载页", "Open Download Page"), tag: 0, to: alert)
             addButton(L("以后再说", "Later"), tag: 1, to: alert)
             addButton(L("跳过这个版本", "Skip This Version"), tag: 2, to: alert)

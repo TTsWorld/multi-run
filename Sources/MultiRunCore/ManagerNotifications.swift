@@ -59,7 +59,7 @@ public extension ManagerNotificationSystem {
         let deadline = ContinuousClock.now + .milliseconds(Int64(timeout * 1000))
         while response == nil {
             try Task.checkCancellation()
-            guard ContinuousClock.now < deadline else { throw MultiRunError(L("Multi-run 在 5 秒内没有回复，请确认应用仍在运行后重试。", "Multi-run didn’t reply within 5 seconds. Make sure the app is still running and try again.")) }
+            guard ContinuousClock.now < deadline else { throw MultiRunError(L("MultiRun 在 5 秒内没有回复，请确认应用仍在运行后重试。", "MultiRun didn’t reply within 5 seconds. Make sure the app is still running and try again.")) }
             try await Task.sleep(nanoseconds: 10_000_000)
         }
         if let error = response?.error { throw MultiRunError(error) }

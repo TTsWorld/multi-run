@@ -147,7 +147,7 @@ public struct PreparedUpdate: Codable, Equatable, Sendable {
             try FileManager.default.moveItem(at: interrupted, to: updates(support).appendingPathComponent("interrupted-\(UUID().uuidString).json"))
         }
         try FileManager.default.moveItem(at: pending, to: interrupted)
-        let message = L("更新备份不完整，已解除更新等待，请检查 Updates 目录。", "The update backup is incomplete, so Multi-run stopped waiting for it. Check the Updates folder.")
+        let message = L("更新备份不完整，已解除更新等待，请检查 Updates 目录。", "The update backup is incomplete, so MultiRun stopped waiting for it. Check the Updates folder.")
         recoveryLog(message, support: support)
         return message
     }
@@ -204,7 +204,7 @@ public struct PreparedUpdate: Codable, Equatable, Sendable {
         try replace(update.target, update.backup)
         try update.remove(record: pending)
         recoveryLog(L("更新未确认且恢复进程已结束，已还原旧版本", "Update not confirmed and the recovery process has ended; restored the previous version"), support: support)
-        return L("更新没有完成启动确认，已恢复旧版本，请重新打开 Multi-run。", "The update didn’t finish starting, so the previous version was restored. Open Multi-run again.")
+        return L("更新没有完成启动确认，已恢复旧版本，请重新打开 MultiRun。", "The update didn’t finish starting, so the previous version was restored. Open MultiRun again.")
     }
 
     static func removeOffline(support: URL, app: URL) throws {

@@ -35,15 +35,15 @@ extension AppModel {
     }
     func confirmReopen() {
         let alert = NSAlert()
-        alert.messageText = L("重新打开 Multi-run？", "Reopen Multi-run?")
-        alert.informativeText = L("换语言要重新打开后才生效。分身不会退出。", "The new language takes effect after you reopen Multi-run. Your profiles keep running.")
+        alert.messageText = L("重新打开 MultiRun？", "Reopen MultiRun?")
+        alert.informativeText = L("换语言要重新打开后才生效。分身不会退出。", "The new language takes effect after you reopen MultiRun. Your profiles keep running.")
         alert.addButton(withTitle: L("重新打开", "Reopen"))
         alert.addButton(withTitle: L("以后", "Later"))
         if present(alert) == .alertFirstButtonReturn { reopen() }
     }
     private func reopen() {
         do { try reopener.schedule() }
-        catch { report(L("无法重新打开 Multi-run：", "Couldn’t reopen Multi-run: ") + error.localizedDescription); return }
+        catch { report(L("无法重新打开 MultiRun：", "Couldn’t reopen MultiRun: ") + error.localizedDescription); return }
         reopening = true
         quitApplication {
             if onQuitApplication?() ?? false { return true }

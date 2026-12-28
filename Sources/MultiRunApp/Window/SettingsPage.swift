@@ -14,12 +14,12 @@ struct SettingsPage: View {
                     Text("简体中文").tag(AppLanguage?.some(.chinese))
                     Text("English").tag(AppLanguage?.some(.english))
                 } label: {
-                    description(L("语言", "Language"), L("重新打开 Multi-run 后生效。", "Takes effect after you reopen Multi-run."))
+                    description(L("语言", "Language"), L("重新打开 MultiRun 后生效。", "Takes effect after you reopen MultiRun."))
                 }
                 Toggle(isOn: Binding(get: { model.loginAtLaunch }, set: model.setLoginAtLaunch)) {
                     description(L("登录时启动", "Open at login"), L("登录 Mac 后在后台启动，不打开窗口。", "Starts in the background when you log in, without opening the window."))
                 }
-                setting(\.quitClientsOnExit, L("退出 Multi-run 时一起退出分身", "Quit profiles with Multi-run"), L("默认的不会退出。", "The default one stays open."))
+                setting(\.quitClientsOnExit, L("退出 MultiRun 时一起退出分身", "Quit profiles with MultiRun"), L("默认的不会退出。", "The default one stays open."))
             }
             Section(L("分身", "Profiles")) {
                 setting(\.loginInOwnWindow, L("在各自窗口里登录", "Sign in within each window"), L("把 Claude 的登录链接交给对应的窗口。", "Sends Claude sign-in links to the right window."))
@@ -34,7 +34,7 @@ struct SettingsPage: View {
                 setting(\.colorfulIcon, L("彩色图标", "Colored icon"), L("图标使用当前分身的颜色。", "The icon uses the current profile’s color."))
             }
             Section(L("更新", "Updates")) {
-                Picker(L("更新 Multi-run", "Update Multi-run"), selection: Binding(get: { model.updater.preferences.mode }, set: model.updater.setMode)) {
+                Picker(L("更新 MultiRun", "Update MultiRun"), selection: Binding(get: { model.updater.preferences.mode }, set: model.updater.setMode)) {
                     ForEach(UpdateMode.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 updateStatus

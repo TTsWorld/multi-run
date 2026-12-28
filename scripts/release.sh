@@ -103,7 +103,7 @@ fi
 mkdir "$staging/dmg"
 /usr/bin/ditto "$app" "$staging/dmg/MultiRun.app"
 ln -s /Applications "$staging/dmg/Applications"
-/usr/bin/hdiutil create -quiet -ov -volname "Multi-run $version" -srcfolder "$staging/dmg" -format UDZO "$dmg"
+/usr/bin/hdiutil create -quiet -ov -volname "MultiRun $version" -srcfolder "$staging/dmg" -format UDZO "$dmg"
 if (( local_release )); then
     /usr/bin/codesign --force --sign - "$dmg"
 else

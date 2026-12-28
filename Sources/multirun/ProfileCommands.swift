@@ -83,7 +83,7 @@ extension CLICommands {
     func delete(_ args: [String]) async throws {
         guard args.count == 1 || (args.count == 2 && args[1] == "--yes") else { throw Self.usage }
         let selected = try profile(args[0], exact: true, allowNumber: args.count == 1)
-        guard selected.origin == .managed else { throw MultiRunError(L("只能删除 Multi-run 创建的分身。", "Only profiles created by Multi-run can be deleted.")) }
+        guard selected.origin == .managed else { throw MultiRunError(L("只能删除 MultiRun 创建的分身。", "Only profiles created by MultiRun can be deleted.")) }
         guard args.count == 2 || confirm(L("将“\(selected.qualifiedName)”的登录信息和本机会话移到废纸篓？可以从废纸篓恢复。请先关闭用它打开的终端。", "Move the sign-in and chats of “\(selected.qualifiedName)” on this Mac to the Trash? You can restore them from the Trash. Close any Terminal windows opened with it first.")) else {
             throw MultiRunError(L("没有删除。请在终端确认，或明确使用 --yes。", "Nothing was deleted. Confirm in Terminal, or use --yes."))
         }

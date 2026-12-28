@@ -136,7 +136,7 @@ public struct UpdatePackageInstaller: Sendable {
         if !update.restart && !managerExiting {
             do { manager = try FileLock(url: support.appendingPathComponent("manager.lock")) }
             catch FileLockFailure.busy {
-                throw MultiRunError(L("Multi-run 已经打开，本次没有替换应用。请到应用里更新。", "Multi-run is already open, so the app wasn’t replaced. Update it from within the app."))
+                throw MultiRunError(L("MultiRun 已经打开，本次没有替换应用。请到应用里更新。", "MultiRun is already open, so the app wasn’t replaced. Update it from within the app."))
             }
         }
         defer { withExtendedLifetime(manager) {} }
@@ -172,10 +172,10 @@ public enum UpdateOutcome: Equatable, Sendable {
     case upToDate(String), available(UpdateRelease), ready(String), installed(String), downloadPage(String), failed(String), busy
     public var message: String {
         switch self {
-        case .upToDate(let version): return L("Multi-run \(version) 已是最新版本。", "Multi-run \(version) is up to date.")
-        case .available(let release): return L("Multi-run \(release.version) 可以更新。", "Multi-run \(release.version) is available.")
-        case .ready(let version): return L("Multi-run \(version) 已下载并通过验证，条件允许时会替换并重新启动。", "Multi-run \(version) has been downloaded and verified. It will be installed and reopened when the time is right.")
-        case .installed(let version): return L("Multi-run \(version) 已安装，下次打开时生效。", "Multi-run \(version) is installed and takes effect the next time you open it.")
+        case .upToDate(let version): return L("MultiRun \(version) 已是最新版本。", "MultiRun \(version) is up to date.")
+        case .available(let release): return L("MultiRun \(release.version) 可以更新。", "MultiRun \(release.version) is available.")
+        case .ready(let version): return L("MultiRun \(version) 已下载并通过验证，条件允许时会替换并重新启动。", "MultiRun \(version) has been downloaded and verified. It will be installed and reopened when the time is right.")
+        case .installed(let version): return L("MultiRun \(version) 已安装，下次打开时生效。", "MultiRun \(version) is installed and takes effect the next time you open it.")
         case .downloadPage(let reason), .failed(let reason): return reason
         case .busy: return L("另一项更新正在进行，请稍候。", "Another update is in progress. Please wait.")
         }
@@ -277,7 +277,7 @@ public struct UpdateRelaunchContext: Sendable {
         .downloadPage(L("此构建没有有效的内置更新公钥，不能检查更新。请打开下载页。", "This build has no valid update public key, so it can’t check for updates. Open the download page."))
     }
     private var unwritable: UpdateOutcome {
-        .downloadPage(L("应用所在目录不可写，请打开下载页，下载后手动替换 Multi-run。", "The folder containing the app isn’t writable. Open the download page, download the new version, and replace Multi-run manually."))
+        .downloadPage(L("应用所在目录不可写，请打开下载页，下载后手动替换 MultiRun。", "The folder containing the app isn’t writable. Open the download page, download the new version, and replace MultiRun manually."))
     }
 
     public func queryLatest() async -> UpdateOutcome {
@@ -286,7 +286,7 @@ public struct UpdateRelaunchContext: Sendable {
             guard let release = try await packages.latest(), UpdateVersion.isNewer(release.version, than: version) else { return .upToDate(version) }
             return .available(release)
         } catch {
-            return .failed(L("无法更新 Multi-run：\(error.localizedDescription)", "Couldn’t update Multi-run: \(error.localizedDescription)"))
+            return .failed(L("无法更新 MultiRun：\(error.localizedDescription)", "Couldn’t update MultiRun: \(error.localizedDescription)"))
         }
     }
 
@@ -385,7 +385,7 @@ public struct UpdateRelaunchContext: Sendable {
             }
             return publish(.available(release), manual: manual)
         } catch FileLockFailure.busy { return publish(.busy, manual: manual) }
-        catch { return publish(.failed(L("无法更新 Multi-run：\(error.localizedDescription)", "Couldn’t update Multi-run: \(error.localizedDescription)")), manual: manual) }
+        catch { return publish(.failed(L("无法更新 MultiRun：\(error.localizedDescription)", "Couldn’t update MultiRun: \(error.localizedDescription)")), manual: manual) }
     }
 
     @discardableResult public func install(_ release: UpdateRelease) async -> UpdateOutcome {

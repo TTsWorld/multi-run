@@ -46,6 +46,6 @@ extension AppModel {
             self.report(outcome.message, userInitiated: false)
             self.updater.relaunchConditionsChanged()
         }
-        return L("已受理更新请求，请在 Multi-run 的提示或更新窗口中查看结果。", "Update request received. See the result in Multi-run’s message or update window.")
+        return L("已受理更新请求，请在 MultiRun 的提示或更新窗口中查看结果。", "Update request received. See the result in MultiRun’s message or update window.")
     }
 }

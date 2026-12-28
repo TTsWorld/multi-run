@@ -106,7 +106,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         stopRequests?()
         stopRequests = notifications.observeRequests(root: store.paths.support) { [weak self] request in
             guard let self, let model = self.model, !self.quitting, !model.terminating else {
-                return ManagerControlReply(request: request, error: L("Multi-run 正在退出，请稍后重试。", "Multi-run is quitting. Try again in a moment."))
+                return ManagerControlReply(request: request, error: L("MultiRun 正在退出，请稍后重试。", "MultiRun is quitting. Try again in a moment."))
             }
             return await model.handleControl(request)
         }
@@ -145,7 +145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             button.action = #selector(togglePanel(_:))
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
             button.imagePosition = .imageLeading
-            button.toolTip = "Multi-run"
+            button.toolTip = "MultiRun"
         }
         observation = model?.objectWillChange.sink { [weak self] in
             DispatchQueue.main.async { self?.updateStatusItem() }
@@ -168,7 +168,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium),
             .foregroundColor: color(display.color) ?? NSColor.labelColor
         ])
-        let label = "Multi-run" + display.text
+        let label = "MultiRun" + display.text
         button.setAccessibilityLabel(label)
         button.cell?.setAccessibilityLabel(label)
     }

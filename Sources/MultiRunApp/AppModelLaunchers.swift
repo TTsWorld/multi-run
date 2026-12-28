@@ -6,7 +6,7 @@ extension AppModel {
     func openDownloadPage() { _ = userActions.open(UpdateConfiguration.downloadPage) }
     func openLicense() {
         let license = ApplicationBundle.url.appendingPathComponent("Contents/Resources/LICENSE")
-        if !userActions.open(license) { report(L("无法打开许可文件，请在访达中显示 Multi-run 的包内容查看。", "Couldn’t open the license. To read it, show Multi-run’s package contents in Finder.")) }
+        if !userActions.open(license) { report(L("无法打开许可文件，请在访达中显示 MultiRun 的包内容查看。", "Couldn’t open the license. To read it, show MultiRun’s package contents in Finder.")) }
     }
     func synchronizeLaunchers(settings value: AppSettings? = nil, userInitiated: Bool) {
         guard hasUsableSettings else { return }

@@ -42,7 +42,7 @@ public struct SystemUpdateInstaller: UpdateInstalling {
         try FileSafety.require(app, type: S_IFDIR)
         try FileSafety.require(staged, type: S_IFDIR)
         guard renameatx_np(AT_FDCWD, app.path, AT_FDCWD, staged.path, UInt32(RENAME_SWAP)) == 0 else {
-            throw MultiRunError(L("无法替换 Multi-run，原来的 App 已保留。请检查目录权限和磁盘空间后重试。", "Couldn’t replace Multi-run. The original app is still in place. Check the folder permissions and your disk space, then try again."))
+            throw MultiRunError(L("无法替换 MultiRun，原来的 App 已保留。请检查目录权限和磁盘空间后重试。", "Couldn’t replace MultiRun. The original app is still in place. Check the folder permissions and your disk space, then try again."))
         }
     }
 }

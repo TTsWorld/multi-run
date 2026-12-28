@@ -71,12 +71,12 @@ public struct LauncherStore {
             .replacingOccurrences(of: ":", with: "-")
             .trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ".")))
         let base = bounded(trimmed, bytes: 180).trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ".")))
-        return (base.isEmpty ? L("Multi-run 分身", "Multi-run Profile") : base) + ".app"
+        return (base.isEmpty ? L("MultiRun 分身", "MultiRun Profile") : base) + ".app"
     }
 
     static func isReservedName(_ name: String) -> Bool {
         ClientSpec.isOfficialApplicationName(name) || ClientSpec.isOfficialApplicationName(fileName(name))
-            || ["multi-run.app", "multi-run.app.app"].contains(fileName(name).lowercased())
+            || ["multirun.app", "multirun.app.app"].contains(fileName(name).lowercased())
     }
 
     private static func bundleIdentifier(_ id: UUID) -> String { "dev.multirun.launcher." + id.uuidString.lowercased() }

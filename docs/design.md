@@ -1,8 +1,8 @@
-# Multi-run 设计
+# MultiRun 设计
 
 一个 macOS 应用：同一个应用开多个分身，各用各的登录、会话和设置。目前支持 Claude Desktop 和 Codex App。主界面是桌面窗口，菜单栏里另有一个小面板当快捷入口。
 
-Multi-run 启动本机已安装的客户端。每个分身使用独立的数据目录，通常从带有专属图标的 App 副本启动。Multi-run 根据进程参数识别各分身的运行状态。
+MultiRun 启动本机已安装的客户端。每个分身使用独立的数据目录，通常从带有专属图标的 App 副本启动。MultiRun 根据进程参数识别各分身的运行状态。
 
 小节编号固定，方便互相引用；没有第 3 节。
 
@@ -13,14 +13,14 @@ Multi-run 启动本机已安装的客户端。每个分身使用独立的数据�
    - 从其他工具导入：只读扫描第 9 节列出的来源。
    - 复制默认配置、用默认账号的设置建分组：只读默认账号的目录。
    - 把配置加入"默认账号"分组：客户端自己会读写默认账号的那些设置，见第 11 节。
-3. 客户端只在用户要求时才退出：点"退出"、点"全部退出"，或打开了"退出 Multi-run 时一起退出"。唯一会自动关掉的是本应用自己的副本没带配置目录就启动的情况，见第 8 节。
-4. Multi-run 只转发 `claude://` 登录链接。接手和归还系统处理权的条件见第 10 节。
+3. 客户端只在用户要求时才退出：点"退出"、点"全部退出"，或打开了"退出 MultiRun 时一起退出"。唯一会自动关掉的是本应用自己的副本没带配置目录就启动的情况，见第 8 节。
+4. MultiRun 只转发 `claude://` 登录链接。接手和归还系统处理权的条件见第 10 节。
 5. 只删除本应用自己创建、并且能证明归属的目录。配置目录移到废纸篓，不直接删除。
 6. 会改动系统的操作都通过协议注入：程序坞、登录项、链接处理程序。设了 `MULTIRUN_HOME` 时一律换成只记录调用的假实现，测试不会碰到真实系统。
 
 ## 2. 功能范围
 
-- 在桌面窗口或菜单栏面板中打开、切换和退出分身。可以按客户端全部打开或全部退出，也可以设置分身随 Multi-run 启动或退出。
+- 在桌面窗口或菜单栏面板中打开、切换和退出分身。可以按客户端全部打开或全部退出，也可以设置分身随 MultiRun 启动或退出。
 - 新建、复制或导入分身，给分身改名、配色和排序。分组可以共享部分设置，具体共享范围见第 11 节。
 - 为分身生成可以固定到程序坞的启动器。也可以用 `multirun` 管理分身，或在终端中使用指定分身的客户端配置。
 
@@ -47,7 +47,7 @@ Multi-run 启动本机已安装的客户端。每个分身使用独立的数据�
     removed.json                            从列表移除时留下的名称、颜色，供找回
   <客户端>-g-<分组 ID 前 8 位>/              0700，分组的共享目录
     owner.json、home/
-~/Applications/Multi-run/                   启动器 App，全部或某几个配置打开后才有
+~/Applications/MultiRun/                   启动器 App，全部或某几个配置打开后才有
 ~/Library/Logs/MultiRun.log                 日志，0600
 ```
 
@@ -83,7 +83,7 @@ public struct Profile: Codable, Identifiable, Hashable, Sendable {
     public let folder: String?          // 只有 managed 有：~/.multi-run 下的目录名
     public let importedData: String?    // 只有 imported 有：--user-data-dir 的绝对路径
     public let importedHome: String?    // 只有 imported 可能有，nil 表示不传，由客户端用默认位置
-    public var opensAtLaunch: Bool      // 随 Multi-run 打开，默认 false
+    public var opensAtLaunch: Bool      // 随 MultiRun 打开，默认 false
     public var launcher: Bool?          // 要不要启动器，nil 跟随设置里的总开关
     public var launcherName: String?    // 启动器 App 的名字，nil 用"客户端名 配置名"
     public var group: GroupReference?   // nil 表示不分组
@@ -103,7 +103,7 @@ public struct ProfileGroup: Codable, Identifiable, Hashable, Sendable { id: UUID
 - **ProfileStore**：配置和分组的读改写、取得实际目录、启动前的归属校验。
 - **ProfileDuplicator / CloneTree**：第 6 节的复制。
 - **SharedLinks**：第 11 节 Codex 分组的符号链接。
-- **OpenFiles**：用 `libproc` 列出当前用户哪些进程打开了某个目录下的文件，或把它当作当前目录。删除、移除、复制、改分组前用它确认没有程序在使用。Multi-run 自己的主程序和命令行不算：它们只读这些文件，要改动都得先拿到配置的锁。
+- **OpenFiles**：用 `libproc` 列出当前用户哪些进程打开了某个目录下的文件，或把它当作当前目录。删除、移除、复制、改分组前用它确认没有程序在使用。MultiRun 自己的主程序和命令行不算：它们只读这些文件，要改动都得先拿到配置的锁。
 - **RuntimeStore**：第 7 节的 App 副本。
 - **ProfileIcon**：在官方图标右下角叠一个配置颜色的圆，圆里是白色首字。底图依次取官方 App 资源目录里的图标、`.icns`，都没有才向系统要。分别绘制系统需要的各个尺寸的位图。
 - **LaunchPlan**：纯函数，由配置得到参数和环境变量。
@@ -127,7 +127,7 @@ public struct ProfileGroup: Codable, Identifiable, Hashable, Sendable { id: UUID
 
 **顺序。** 界面、面板和命令行用同一个顺序：先按客户端，再按分组归到一起。没有分组的在最前面，然后是"默认账号"，再是自建的分组，按创建的先后。同一组里按列表里存的顺序。换位置只在同一组里进行：成员只互换它们自己占的位置，别的组不受影响。
 
-**改设置。** 名称、颜色、随 Multi-run 打开、启动器这几项一次写入，要么全成功，要么都不变。只写改过的项，弹窗开着时命令行改了别的项，不会被旧值盖掉。
+**改设置。** 名称、颜色、随 MultiRun 打开、启动器这几项一次写入，要么全成功，要么都不变。只写改过的项，弹窗开着时命令行改了别的项，不会被旧值盖掉。
 
 **从列表移除。** 导入的配置只去掉列表里的记录。自建的配置保留整个目录，先退出所在分组，再写 `removed.json`，然后去掉记录。两种都要求没在运行，自建的还要求没有程序在使用它的目录。移除后，App 副本和启动器一起清理。
 
@@ -199,9 +199,9 @@ public struct ProfileGroup: Codable, Identifiable, Hashable, Sendable { id: UUID
 
 **全部打开、全部退出。** 每个客户端一段，各有自己的两个操作。全部打开按界面顺序一个接一个启动，前一个识别到或失败后再开下一个；失败的汇总成一条提示。全部退出同时发出，包括默认配置。
 
-**随 Multi-run 打开。** 在分身设置里打开，默认配置也可以。应用启动 1 秒后，按界面顺序打开没在运行的。自更新后的重启不触发。
+**随 MultiRun 打开。** 在分身设置里打开，默认配置也可以。应用启动 1 秒后，按界面顺序打开没在运行的。自更新后的重启不触发。
 
-**退出 Multi-run 时一起退出各账号。** 设置项，默认关。只对非默认配置生效，自更新的重启不触发。发出退出请求后不等客户端真正结束，整个退出过程最多 8 秒。
+**退出 MultiRun 时一起退出各账号。** 设置项，默认关。只对非默认配置生效，自更新的重启不触发。发出退出请求后不等客户端真正结束，整个退出过程最多 8 秒。
 
 **客户端更新后重新打开。** 设置项，默认开。针对从官方 App 运行的配置，也就是克隆失败时的退路，或用户用别名打开的；从自己副本运行的由上面的裸副本规则处理。官方 App 更新时会关掉所有从它启动的实例，只重新打开一个默认账号。每次刷新读一次官方 App 的版本号，发现变化就记下时间。同时满足下面几条才重新打开：配置不是默认配置；它不是用户通过本应用退出的；停止时间和版本变化相差不到 3 分钟；停止已满 4 秒；该客户端在版本变化之后自己重新启动过。完成后提示"Claude 更新了，已重新打开：工作、个人"。不关掉多出来的默认窗口。
 
@@ -222,14 +222,14 @@ public struct ProfileGroup: Codable, Identifiable, Hashable, Sendable { id: UUID
 
 ## 10. 登录
 
-Claude 的 Google 和 SSO 登录会从浏览器经 `claude://` 链接返回，macOS 只把它交给登记的处理程序，多开时可能送到别的账号窗口。满足以下条件时，Multi-run 会登记为 `claude://` 的处理程序。Claude 发现处理程序不是自己，就改用窗口内的登录页，登录不再经过外部链接；仍然收到的链接转交给用户最后使用的那个 Claude 窗口。
+Claude 的 Google 和 SSO 登录会从浏览器经 `claude://` 链接返回，macOS 只把它交给登记的处理程序，多开时可能送到别的账号窗口。满足以下条件时，MultiRun 会登记为 `claude://` 的处理程序。Claude 发现处理程序不是自己，就改用窗口内的登录页，登录不再经过外部链接；仍然收到的链接转交给用户最后使用的那个 Claude 窗口。
 
 **接手条件**
 
 - 已开启"在各自窗口里登录"，且列表里至少有一个非默认的 Claude 配置。
-- 系统当前将 `claude://` 交给官方 Claude 客户端或 Multi-run。
+- 系统当前将 `claude://` 交给官方 Claude 客户端或 MultiRun。
 
-**检查时机。** Multi-run 启动 2 秒后、新增第一个 Claude 配置后，以及任何 Claude 实例启动 6 秒后检查。Claude 启动时可能把自己登记为处理程序。检查由事件触发。
+**检查时机。** MultiRun 启动 2 秒后、新增第一个 Claude 配置后，以及任何 Claude 实例启动 6 秒后检查。Claude 启动时可能把自己登记为处理程序。检查由事件触发。
 
 **归还：** 应用退出时、最后一个非默认的 Claude 配置被移除时，如果处理程序是本应用，就设回官方 Claude.app。应用启动时发现处理程序是自己，但不满足接手条件，也归还。
 
@@ -280,7 +280,7 @@ Codex 不能像 Claude 那样共用整个目录，因为登录就存在 `CODEX_H
 
 ## 12. 启动器 App 和程序坞
 
-运行中的副本放在 `.noindex` 目录，聚焦搜索和启动台都找不到。在 `~/Applications/Multi-run/` 为配置生成一个小 App，可以搜索、固定到程序坞。
+运行中的副本放在 `.noindex` 目录，聚焦搜索和启动台都找不到。在 `~/Applications/MultiRun/` 为配置生成一个小 App，可以搜索、固定到程序坞。
 
 - **哪些配置有。** 设置里的"每个分身一个启动器 App"是总开关，默认关。每个配置还能在自己的设置里单独开关，存成可空的 `launcher`，没有就跟随总开关。拨动总开关会清掉所有单独的选择，拨完就是全有或全没有。先写总开关，写成功了再清单独的选择：顺序反过来，已经单独打开的启动器会先被删一次，程序坞里的图标就回不来了；写不进去时什么都不变。只想把一个配置放到程序坞时，只生成它自己的启动器，不动总开关。
 
@@ -312,16 +312,16 @@ Codex 不能像 Claude 那样共用整个目录，因为登录就存在 `CODEX_H
 - 登录时启动用 `SMAppService.mainApp`，状态以系统为准。注册失败时提示原因。
 - 链接只有两个：`multirun://open?profile=<ID>` 供启动器使用，`multirun://show` 显示桌面窗口。网页和其他应用都能发出链接，所以退出、登录、更新不做成链接。ID 不在列表里或链接不认识时忽略，只记日志。
 - 命令行要让运行中的应用做事时，用分布式通知 `dev.multirun.control`，带上数据根目录、请求 ID、命令和参数，应用用 `dev.multirun.control.reply` 回复结果，5 秒没回复就报错。只有 `update`、`show` 两个命令。网页发不出这种通知。
-- 第二次打开 Multi-run 时，后启动的那个发送 `show`，然后退出。不同数据根目录的互不影响。
+- 第二次打开 MultiRun 时，后启动的那个发送 `show`，然后退出。不同数据根目录的互不影响。
 
 ## 14. 自更新和发布
 
-Multi-run 从 GitHub 仓库 `TTsWorld/multi-run` 的最新 Release 检查和下载更新。
+MultiRun 从 GitHub 仓库 `TTsWorld/multi-run` 的最新 Release 检查和下载更新。
 
-- 设置"更新 Multi-run"有三种：自动、先询问、关闭，默认先询问。启动 10 秒后检查一次，之后每天一次，失败 3 小时后重试。"检查更新…"随时可用，总会给出结果。先询问时用窗口显示版本说明，可以安装、以后再说、跳过这个版本。
+- 设置"更新 MultiRun"有三种：自动、先询问、关闭，默认先询问。启动 10 秒后检查一次，之后每天一次，失败 3 小时后重试。"检查更新…"随时可用，总会给出结果。先询问时用窗口显示版本说明，可以安装、以后再说、跳过这个版本。
 - Release 里要有 `MultiRun-<版本>.zip` 和同名 `.sig`。`.sig` 是对 zip 的 Ed25519 签名，公钥编译进应用。依次核对：下载地址属于这个仓库、大小不超过 128 MB、签名、bundle id、版本号、代码签名。解压的必须是刚验过签名的那份数据。还要求新版本的 `LSMinimumSystemVersion` 不高于当前系统。全部通过后，等到可以重启时才在同一个磁盘卷上替换，不提前换掉正在运行的应用。应用和命令行共用 `update.lock`。
 - 正式签名的版本还要求新版本能通过带 Apple 证书链和同一 Team ID 的签名要求，不能只读签名里自报的 Team ID。
-- 用户没在使用界面，也没有正在进行的账号操作和弹窗时才重启。"在使用界面"指面板开着，或者桌面窗口开着并且应用在最前面。正在打开窗口、系统还没激活应用的那一小段时间也算，否则点面板里的"打开 Multi-run"，面板一收起就会重启，窗口丢了。应用切到后台、窗口关闭、弹窗关闭后都要重新判断一次。重启不影响客户端窗口。
+- 用户没在使用界面，也没有正在进行的账号操作和弹窗时才重启。"在使用界面"指面板开着，或者桌面窗口开着并且应用在最前面。正在打开窗口、系统还没激活应用的那一小段时间也算，否则点面板里的"打开 MultiRun"，面板一收起就会重启，窗口丢了。应用切到后台、窗口关闭、弹窗关闭后都要重新判断一次。重启不影响客户端窗口。
 - 重启时用 `open -g`，不抢用户正在用的应用的焦点。更新前桌面窗口开着，就多传一个参数 `--show-window`，新版本启动后把窗口放回来。
 - 替换时把旧版本保留在 `Updates/`。新版本的启动步骤全部做完就写下确认，要等 `update.lock` 时只在后台等，不能挡住启动。重启用的脚本等 30 秒，没等到确认就先结束没能确认的新版本，再把旧版本换回来并重新打开，同时记日志。脚本只结束这次更新启动的那个进程：新版本启动时记下 pid 和启动时间（整秒），脚本用 `/bin/ps` 读出同一个 pid 的启动时间核对，不一致就不动它。确认后才删除旧版本。应用每次启动时核对一次更新记录，脚本已经不在而记录还留着时，清理或回滚，不能让一次中断永久挡住以后的更新。正在运行的就是目标版本，说明它能正常启动，按已确认处理，不回滚。
 - 应用没在运行时，命令行的 `update` 直接替换，不启动应用，旧版本保留到下次启动确认后再删。替换前再核对一次应用没在运行，下载期间被打开了就不替换，提示到应用里更新。
@@ -366,7 +366,7 @@ Multi-run 从 GitHub 仓库 `TTsWorld/multi-run` 的最新 Release 检查和下�
 界面、菜单、对话框、提示、报错、悬停提示、旁白和命令行输出都有简体中文和英文。设计文档和代码注释仍用中文。
 
 - **选择。** 设置 → 通用 → 语言：跟随系统、简体中文、English。存在本应用偏好设置的 `AppleLanguages` 里，这也是"系统设置 → 通用 → 语言与地区 → 应用程序"用的那个值，两边始终一致；选"跟随系统"就删掉它。跟随系统时由系统从英文、简体中文里挑，挑不出就用英文。
-- **重新打开后生效。** 系统自带的菜单项要重新打开才会换，为了不出现一半中文一半英文，整个应用都等重新打开后才换。改完弹确认框：重新打开 / 以后。重新打开不退出分身，不再触发"随 Multi-run 打开"，窗口回到最前面并停在设置页。
+- **重新打开后生效。** 系统自带的菜单项要重新打开才会换，为了不出现一半中文一半英文，整个应用都等重新打开后才换。改完弹确认框：重新打开 / 以后。重新打开不退出分身，不再触发"随 MultiRun 打开"，窗口回到最前面并停在设置页。
 - **命令行**用和应用相同的语言。
 - **写法。** 代码里两种语言写在一起：`L("新建分身", "New Profile")`。漏了哪种都编译不过，插值不会错位，命令行也不用去找资源文件。测试检查文案是否通过 `L` 提供简体中文和英文。语言名称等固定文本可以使用原文。
 - **默认**那一项没改过名时，名字跟着语言显示"默认"或"Default"；`默认`、`default`、`默认账号`、`Default account` 在两种语言下都是保留名称。
@@ -394,8 +394,8 @@ Multi-run 从 GitHub 仓库 `TTsWorld/multi-run` 的最新 Release 检查和下�
 | 来自终端别名 / 来自目录 Claude-工作 / 之前从列表移除的 | From a terminal alias / From the folder Claude-工作 / Previously removed |
 | 没有可导入的分身 / 已经在列表里的不会再列出。 | Nothing to Import / Profiles already in the list aren’t shown. |
 | 登录时启动 / 登录 Mac 后在后台启动，不打开窗口。 | Open at login / Starts in the background when you log in, without opening the window. |
-| 退出 Multi-run 时一起退出分身 / 默认的不会退出。 | Quit profiles with Multi-run / The default one stays open. |
-| 语言 / 跟随系统 / 重新打开 Multi-run 后生效。 | Language / System / Takes effect after you reopen Multi-run. |
+| 退出 MultiRun 时一起退出分身 / 默认的不会退出。 | Quit profiles with MultiRun / The default one stays open. |
+| 语言 / 跟随系统 / 重新打开 MultiRun 后生效。 | Language / System / Takes effect after you reopen MultiRun. |
 | 在各自窗口里登录 / 把 Claude 的登录链接交给对应的窗口。 | Sign in within each window / Sends Claude sign-in links to the right window. |
 | 客户端更新后重新打开 / Claude 或 Codex 更新时会关掉一些分身，更新后自动重新打开。 | Reopen after updates / Updating Claude or Codex closes some profiles. They reopen automatically afterward. |
 | 每个分身一个启动器 App / 默认的也有。放在个人的“应用程序”文件夹里，可以用聚焦搜索打开，也可以固定到程序坞。 | Launcher app for each profile / Includes the default one. Kept in your personal Applications folder, so you can open them with Spotlight or add them to the Dock. |
@@ -405,7 +405,7 @@ Multi-run 从 GitHub 仓库 `TTsWorld/multi-run` 的最新 Release 检查和下�
 | 分身设置… / 设置…（默认的） / 上移 / 下移（旁白） / 拖动换位置 | Profile Settings… / Settings… / Move Up / Move Down / Drag to reorder |
 | 复制分身… / 复制为分身… / 从列表移除 / 删除分身… | Duplicate Profile… / Duplicate as Profile… / Remove from List / Delete Profile… |
 | “工作”的设置 / 保存 | “Work” Settings / Save |
-| 分组 / 随 Multi-run 打开 / 启动器 App / 启动器名称 / 放到程序坞 | Group / Open with Multi-run / Launcher app / Launcher name / Keep in Dock |
+| 分组 / 随 MultiRun 打开 / 启动器 App / 启动器名称 / 放到程序坞 | Group / Open with MultiRun / Launcher app / Launcher name / Keep in Dock |
 | 在个人的“应用程序”文件夹里生成一个小 App，可以用聚焦搜索打开它，也可以放到程序坞。 | Creates a small app in your personal Applications folder. Open it with Spotlight or keep it in the Dock. |
 | 家目录 / 数据目录 / 服务商 / Base URL / 密钥变量 / 状态 | Home Dir / Data Dir / Provider / Base URL / Env key / Status |
 | 在访达中显示（旁白：在访达中显示家目录 / 在访达中显示数据目录 / 在访达中显示启动器） | Show in Finder (Show home folder in Finder / Show data folder in Finder / Show launcher in Finder) |
@@ -440,7 +440,7 @@ Multi-run 从 GitHub 仓库 `TTsWorld/multi-run` 的最新 Release 检查和下�
 │ ▣ Claude  3 │ ┌──────────────────────────────────┐ │
 │ ▣ Codex   2 │ │ ▣ 默认                  [打开] ⋯ │ │
 │             │ │   未运行 · 平时使用的账号          │ │
-│ Multi-run   │ ├──────────────────────────────────┤ │
+│ MultiRun   │ ├──────────────────────────────────┤ │
 │ ⚙ 设置       │ │ ▣ 工作           [退出] [切换] ⋯ │ │
 │ ⓘ 关于       │ │   ● 运行中                        │ │
 │             │ └──────────────────────────────────┘ │
@@ -474,7 +474,7 @@ Multi-run 从 GitHub 仓库 `TTsWorld/multi-run` 的最新 Release 检查和下�
 │ │ 名称                                                工作 │ │
 │ │ 颜色                                     ● ● ● ● ● ● ● ● │ │
 │ │ 分组 ⓘ                                         未分组 ⌃⌄ │ │
-│ │ 随 Multi-run 打开                                   ( ●) │ │
+│ │ 随 MultiRun 打开                                   ( ●) │ │
 │ └──────────────────────────────────────────────────────────┘ │
 │ ┌──────────────────────────────────────────────────────────┐ │
 │ │ 启动器 App ⓘ                                        (○ ) │ │
@@ -497,7 +497,7 @@ Multi-run 从 GitHub 仓库 `TTsWorld/multi-run` 的最新 Release 检查和下�
   - **服务商、Base URL、密钥变量。** 平时只有服务商一行；地址或密钥变量不是默认的才多出对应的行。打开弹窗时从设置目录读一次，只读不改，不读 `auth.json`、`.credentials.json` 这些凭证文件，所以也不说是否已登录。结果里不带任何密钥的值，地址去掉用户名、密码、查询参数和片段。文件不存在按默认处理；超过 1 MB、不是普通文件或解析不了时写"无法读取"。
     - Codex 读 `config.toml`：顶层 `model_provider`，顶层 `profile` 指向的 `[profiles.<名>]` 里的优先，都没有就是内置的 `openai`。自定义的读 `[model_providers.<id>]` 的 `name`、`base_url`、`env_key`。内置 `openai` 只认顶层 `openai_base_url` 改写地址。`env_key` 不像变量名时（多半是把密钥直接填了进去）不显示。
     - Claude 读 `settings.json` 的 `env`：`CLAUDE_CODE_USE_BEDROCK`、`CLAUDE_CODE_USE_VERTEX` 为真时是 Amazon Bedrock、Google Vertex AI，否则有 `ANTHROPIC_BASE_URL` 就是自定义。密钥变量依次看 `ANTHROPIC_AUTH_TOKEN`、`ANTHROPIC_API_KEY`、`apiKeyHelper`。这些只影响 Claude Code，"服务商"旁的 ⓘ 写明。
-  - **状态。** 运行中列出全部进程的 pid；正在启动、正在退出和列表里叫法相同；没运行时写上次打开的时间，没有记录写"未运行"。时间由 `refresh()` 从识别到的进程的启动时间记到 `last-launched.json`（分身 ID → 时间），从程序坞、启动器、命令行打开的都算，前提是进程还在时 Multi-run 或命令行看到过它。只在时间更新时写，和分身列表用同一把锁。写失败只记日志。分身移除或删除时清掉它的记录；文件损坏当作没有记录。
+  - **状态。** 运行中列出全部进程的 pid；正在启动、正在退出和列表里叫法相同；没运行时写上次打开的时间，没有记录写"未运行"。时间由 `refresh()` 从识别到的进程的启动时间记到 `last-launched.json`（分身 ID → 时间），从程序坞、启动器、命令行打开的都算，前提是进程还在时 MultiRun 或命令行看到过它。只在时间更新时写，和分身列表用同一把锁。写失败只记日志。分身移除或删除时清掉它的记录；文件损坏当作没有记录。
 - **立刻执行的按钮。** 三个 `folder` 按钮不等保存。启动器还没生成时，它的按钮不能点；生成后悬停显示路径。
 - **分组。** 选择框里是未分组、默认账号、自建的分组，隔开后是"新建分组…"。选它后下面多出两行：分组名称；初始内容 ⓘ（空白、默认账号的设置、这个分身现在的设置，没有自己设置目录的导入分身不给最后一项）。保存时才创建。
 - **启动器。** 关着时名称不能改。打开"放到程序坞"会同时打开启动器，关掉启动器会同时关掉"放到程序坞"。名称留空就用灰字提示的默认名，默认名跟着上面的名称变。
@@ -521,28 +521,28 @@ Multi-run 从 GitHub 仓库 `TTsWorld/multi-run` 的最新 Release 检查和下�
 
 | 段 | 选项 | 说明 |
 | --- | --- | --- |
-| 通用 | 语言 | 选择框：跟随系统、简体中文、English。重新打开 Multi-run 后生效。 |
+| 通用 | 语言 | 选择框：跟随系统、简体中文、English。重新打开 MultiRun 后生效。 |
 | | 登录时启动 | 登录 Mac 后在后台启动，不打开窗口。 |
-| | 退出 Multi-run 时一起退出分身 | 默认的不会退出。 |
+| | 退出 MultiRun 时一起退出分身 | 默认的不会退出。 |
 | 分身 | 在各自窗口里登录 | 把 Claude 的登录链接交给对应的窗口。 |
 | | 客户端更新后重新打开 | Claude 或 Codex 更新时会关掉一些分身，更新后自动重新打开。 |
 | | 每个分身一个启动器 App | 默认的也有。放在个人的"应用程序"文件夹里，可以用聚焦搜索打开，也可以固定到程序坞。 |
 | 菜单栏 | 显示当前分身 | 正在使用 Claude 或 Codex 时，在图标旁显示是哪一个。 |
 | | 显示运行数量 | 没有显示名称时，显示有几个在运行。 |
 | | 彩色图标 | 图标使用当前分身的颜色。 |
-| 更新 | 更新 Multi-run | 选择框：自动、先询问、关闭。 |
+| 更新 | 更新 MultiRun | 选择框：自动、先询问、关闭。 |
 | | 当前版本 | 右侧是版本号和"检查更新…"。检查时显示进度圈，结果写在下面一行；需要手动下载时带"打开下载页"按钮；有新版本时才弹出更新窗口。 |
 
 **关于。** App 图标、名称、版本、上面的一句话介绍，一行小字的非官方声明，再是一段表单：支持的应用（Claude、Codex，从代码里的客户端列表生成，以后多支持一个自动出现），GitHub 仓库链接和许可证。"查看许可"打开随应用分发的 `LICENSE`。
 
 ### 菜单栏菜单
 
-- Multi-run：关于 Multi-run（打开窗口的"关于"页）、检查更新…、设置… ⌘,（打开窗口的"设置"页）、服务、隐藏 Multi-run ⌘H、隐藏其他 ⌥⌘H、全部显示、退出 Multi-run ⌘Q。
+- MultiRun：关于 MultiRun（打开窗口的"关于"页）、检查更新…、设置… ⌘,（打开窗口的"设置"页）、服务、隐藏 MultiRun ⌘H、隐藏其他 ⌥⌘H、全部显示、退出 MultiRun ⌘Q。
 - 文件：新建分身… ⌘N（用当前页的客户端，在设置和关于页时用上一次的）、从其他工具导入…、关闭 ⌘W。
 - 编辑：撤销、重做、剪切、拷贝、粘贴、删除、全选，都走响应链，输入框才能用这些快捷键。
 - 显示：显示或隐藏边栏 ⌃⌘S、进入全屏幕 ⌃⌘F。
-- 窗口：最小化 ⌘M、缩放、Multi-run（显示主窗口）、前置全部窗口。
-- 帮助：Multi-run 帮助，打开 GitHub 仓库页。
+- 窗口：最小化 ⌘M、缩放、MultiRun（显示主窗口）、前置全部窗口。
+- 帮助：MultiRun 帮助，打开 GitHub 仓库页。
 
 从菜单里检查更新没有页面可以显示结果，所以总是弹窗给出结果。
 
@@ -560,8 +560,8 @@ Multi-run 从 GitHub 仓库 `TTsWorld/multi-run` 的最新 Release 检查和下�
 │  ● 默认                       │
 │  ● 个人                 当前   │
 │ ─────────────────────────── │
-│ 打开 Multi-run                │   显示桌面窗口
-│ 退出 Multi-run                │
+│ 打开 MultiRun                │   显示桌面窗口
+│ 退出 MultiRun                │
 └──────────────────────────────┘
 ```
 
@@ -605,7 +605,7 @@ Multi-run 从 GitHub 仓库 `TTsWorld/multi-run` 的最新 Release 检查和下�
 
 ### 在终端打开
 
-运行完 `claude` 或 `codex` 后，提示"要继续使用这个账号，请从 Multi-run 重新打开"并结束，不再进入普通 shell。普通 shell 会重新加载用户的配置文件，可能换成别的账号。非默认配置运行前要清掉会改变账号的变量：`CLAUDE_CONFIG_DIR`、`CLAUDE_CODE_OAUTH_TOKEN`、`ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN`、`ANTHROPIC_BASE_URL`、`CLAUDE_CODE_USE_BEDROCK`、`CLAUDE_CODE_USE_VERTEX`、`CLAUDE_CODE_USE_FOUNDRY`、`CODEX_HOME`、`CODEX_SQLITE_HOME`、`CODEX_ELECTRON_USER_DATA_PATH`、`CODEX_API_KEY`、`CODEX_ACCESS_TOKEN`、`OPENAI_API_KEY`、`OPENAI_BASE_URL`。默认配置等同于用户自己在终端里输入命令，不清任何变量。`PATH` 里没有 `codex` 时，用官方 App 自带的 `Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex`。
+运行完 `claude` 或 `codex` 后，提示"要继续使用这个账号，请从 MultiRun 重新打开"并结束，不再进入普通 shell。普通 shell 会重新加载用户的配置文件，可能换成别的账号。非默认配置运行前要清掉会改变账号的变量：`CLAUDE_CONFIG_DIR`、`CLAUDE_CODE_OAUTH_TOKEN`、`ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN`、`ANTHROPIC_BASE_URL`、`CLAUDE_CODE_USE_BEDROCK`、`CLAUDE_CODE_USE_VERTEX`、`CLAUDE_CODE_USE_FOUNDRY`、`CODEX_HOME`、`CODEX_SQLITE_HOME`、`CODEX_ELECTRON_USER_DATA_PATH`、`CODEX_API_KEY`、`CODEX_ACCESS_TOKEN`、`OPENAI_API_KEY`、`OPENAI_BASE_URL`。默认配置等同于用户自己在终端里输入命令，不清任何变量。`PATH` 里没有 `codex` 时，用官方 App 自带的 `Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex`。
 
 调色板包含橙 `#D97757`、蓝、绿、紫、粉、青、黄和石墨色。
 

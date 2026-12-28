@@ -140,8 +140,8 @@ class InterfaceSnapshotTests: XCTestCase {
         try await captureWindow(demo, "settings")
         try await captureWindow(demo, "settings-full", size: NSSize(width: 780, height: 900))
         try await captureWindow(demo, "settings-min", size: WindowController.minimumSize)
-        demo.model.updateResult = .downloadPage(L("应用所在目录不可写，请打开下载页，下载后手动替换 Multi-run。",
-                                                  "The folder containing the app isn’t writable. Open the download page, download the new version, and replace Multi-run manually."))
+        demo.model.updateResult = .downloadPage(L("应用所在目录不可写，请打开下载页，下载后手动替换 MultiRun。",
+                                                  "The folder containing the app isn’t writable. Open the download page, download the new version, and replace MultiRun manually."))
         try await captureWindow(demo, "settings-update", size: NSSize(width: 680, height: 900))
         demo.model.page = .about
         try setApplicationIcon(demo)

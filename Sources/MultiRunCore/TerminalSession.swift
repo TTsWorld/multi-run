@@ -63,7 +63,7 @@ public enum TerminalSession {
             lines += ["elif [ -f \(fallback) ] && [ -x \(fallback) ]; then", fallback]
         }
         lines += ["else", "printf '%s\\n' \(quote(missingCommand(profile.client))) >&2", "false", "fi", "status_code=$?",
-                  "printf '\\n%s\\n' \(quote(L("要继续使用这个账号，请从 Multi-run 重新打开", "To keep using this account, reopen it from Multi-run.")))", "exit $status_code"]
+                  "printf '\\n%s\\n' \(quote(L("要继续使用这个账号，请从 MultiRun 重新打开", "To keep using this account, reopen it from MultiRun.")))", "exit $status_code"]
         return lines.joined(separator: "\n") + "\n"
     }
 

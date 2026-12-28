@@ -9,7 +9,7 @@ final class DevelopmentOptionsTests: XCTestCase {
         let untrusted = DevelopmentOptions(environment: override, publicKey: "built-in", applicationURL: f.root.appendingPathComponent("App.app"))
         XCTAssertEqual(untrusted.updatePublicKey, "built-in")
         var environment = override; environment["MULTIRUN_HOME"] = f.root.path
-        let outside = DevelopmentOptions(environment: environment, publicKey: "built-in", applicationURL: URL(fileURLWithPath: "/Applications/Multi-run.app"))
+        let outside = DevelopmentOptions(environment: environment, publicKey: "built-in", applicationURL: URL(fileURLWithPath: "/Applications/MultiRun.app"))
         XCTAssertEqual(outside.updateFeed, untrusted.updateFeed)
         XCTAssertEqual(outside.updatePublicKey, "built-in")
         let inside = DevelopmentOptions(environment: environment, applicationURL: f.root.appendingPathComponent("App.app"))

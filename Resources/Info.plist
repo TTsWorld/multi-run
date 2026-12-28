@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleName</key><string>Multi-run</string>
-  <key>CFBundleDisplayName</key><string>Multi-run</string>
+  <key>CFBundleName</key><string>MultiRun</string>
+  <key>CFBundleDisplayName</key><string>MultiRun</string>
   <key>CFBundleIdentifier</key><string>dev.multirun.app</string>
   <key>CFBundleExecutable</key><string>MultiRun</string>
   <key>CFBundlePackageType</key><string>APPL</string>
@@ -12,13 +12,13 @@
   <key>CFBundleLocalizations</key><array><string>en</string><string>zh-Hans</string></array>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSAppleEventsUsageDescription</key><string>Multi-run passes Claude sign-in callbacks to the Claude window you used last, so you don’t sign in to the wrong profile.</string>
+  <key>NSAppleEventsUsageDescription</key><string>MultiRun passes Claude sign-in callbacks to the Claude window you used last, so you don’t sign in to the wrong profile.</string>
   <key>CFBundleURLTypes</key><array><dict>
     <key>CFBundleURLName</key><string>Claude sign-in callback</string>
     <key>CFBundleURLSchemes</key><array><string>claude</string></array>
     <key>LSHandlerRank</key><string>None</string>
   </dict><dict>
-    <key>CFBundleURLName</key><string>Multi-run actions</string>
+    <key>CFBundleURLName</key><string>MultiRun actions</string>
     <key>CFBundleURLSchemes</key><array><string>multirun</string></array>
     <key>LSHandlerRank</key><string>Owner</string>
   </dict></array>

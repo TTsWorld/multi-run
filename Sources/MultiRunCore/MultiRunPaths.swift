@@ -14,7 +14,7 @@ public struct MultiRunPaths: Sendable {
         userHome = (override?.appendingPathComponent("user") ?? home).standardizedFileURL
         support = (override?.appendingPathComponent("support") ?? home.appendingPathComponent("Library/Application Support/MultiRun")).standardizedFileURL
         profiles = (override?.appendingPathComponent("profiles") ?? home.appendingPathComponent(".multi-run")).standardizedFileURL
-        launchers = (override?.appendingPathComponent("Applications") ?? home.appendingPathComponent("Applications/Multi-run")).standardizedFileURL
+        launchers = (override?.appendingPathComponent("Applications") ?? home.appendingPathComponent("Applications/MultiRun")).standardizedFileURL
         logs = (override?.appendingPathComponent("Logs") ?? home.appendingPathComponent("Library/Logs")).standardizedFileURL
     }
 
@@ -22,7 +22,7 @@ public struct MultiRunPaths: Sendable {
         self.support = support.standardizedFileURL
         self.profiles = profiles.standardizedFileURL
         self.userHome = userHome.standardizedFileURL
-        launchers = userHome.appendingPathComponent("Applications/Multi-run")
+        launchers = userHome.appendingPathComponent("Applications/MultiRun")
         logs = userHome.appendingPathComponent("Library/Logs")
         isolatedRoot = nil
     }

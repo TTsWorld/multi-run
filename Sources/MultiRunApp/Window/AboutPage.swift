@@ -10,8 +10,8 @@ struct AboutPage: View {
         Form {
             Section {
                 VStack(spacing: 6) {
-                    Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 96, height: 96).accessibilityLabel(L("Multi-run 图标", "Multi-run icon"))
-                    Text("Multi-run").font(.title2.bold())
+                    Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 96, height: 96).accessibilityLabel(L("MultiRun 图标", "MultiRun icon"))
+                    Text("MultiRun").font(.title2.bold())
                     Text(L("版本 \(version)", "Version \(version)")).foregroundStyle(.secondary).textSelection(.enabled)
                     Text(L("同一个应用，开多个分身，各登各的账号。", "Run several profiles of the same app, each with its own account."))
                         .multilineTextAlignment(.center)

@@ -21,8 +21,8 @@ private enum LinkDeliveryError: LocalizedError {
         case .processChanged:
             return L("Claude 进程已改变，请重新发起登录。", "The Claude process has changed. Start signing in again.")
         case .permissionDenied:
-            return L("无法把登录链接交给这个窗口，请在系统设置 → 隐私与安全性 → 自动化中允许 Multi-run 控制 Claude，然后重新登录。",
-                     "Couldn’t pass the sign-in link to that window. In System Settings → Privacy & Security → Automation, allow Multi-run to control Claude, then sign in again.")
+            return L("无法把登录链接交给这个窗口，请在系统设置 → 隐私与安全性 → 自动化中允许 MultiRun 控制 Claude，然后重新登录。",
+                     "Couldn’t pass the sign-in link to that window. In System Settings → Privacy & Security → Automation, allow MultiRun to control Claude, then sign in again.")
         }
     }
 }
@@ -263,8 +263,8 @@ public final class LinkRelay: ObservableObject {
         catch let error as LinkDeliveryError { throw error }
         catch is CancellationError { throw CancellationError() }
         catch {
-            throw MultiRunError(L("无法转交登录链接，请在系统设置的“隐私与安全性 → 自动化”中允许 Multi-run 控制 Claude 后重试。",
-                                  "Couldn’t pass on the sign-in link. In System Settings → Privacy & Security → Automation, allow Multi-run to control Claude, then try again."))
+            throw MultiRunError(L("无法转交登录链接，请在系统设置的“隐私与安全性 → 自动化”中允许 MultiRun 控制 Claude 后重试。",
+                                  "Couldn’t pass on the sign-in link. In System Settings → Privacy & Security → Automation, allow MultiRun to control Claude, then try again."))
         }
         system.activate(target)
     }
