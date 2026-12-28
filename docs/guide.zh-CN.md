@@ -161,11 +161,11 @@ scripts/build-app.sh
 
 ```sh
 scripts/update-key.sh /安全的仓库外路径/update-private.key
-UPDATE_PRIVATE_KEY=/安全的仓库外路径/update-private.key scripts/release.sh 1.0.0 --local
+UPDATE_PRIVATE_KEY=/安全的仓库外路径/update-private.key scripts/release.sh 1.0.1 --local
 ```
 
 - `--local` 使用临时签名，供本机验证和预览版使用。
-- 预览版不带更新公钥：在没有 `Resources/update-public-key.txt` 时运行 `scripts/release.sh 1.0.0 --local --no-update-key`，生成 zip 和 DMG，没有签名文件。
+- 预览版不带更新公钥：在没有 `Resources/update-public-key.txt` 时运行 `scripts/release.sh 1.0.1 --local --no-update-key`，生成 zip 和 DMG，没有签名文件。
 - 签名的正式发布去掉这两个参数，提供 `SIGN_IDENTITY` 和 `NOTARY_PROFILE`，或 `NOTARY_KEY`、`NOTARY_KEY_ID`、`NOTARY_ISSUER`。脚本构建通用 App，签名、公证，生成 zip、Ed25519 签名和 DMG。
 - 脚本不上传 Release。
 - 没有内置公钥的构建只提供下载页，不自动检查更新。

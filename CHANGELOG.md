@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1 (preview)
+
+- The app is now called MultiRun, without the hyphen. Your profiles, their data and the `multirun` command are unchanged.
+- Launchers moved from `~/Applications/Multi-run` to `~/Applications/MultiRun`. If you used launchers in 1.0.0, delete the old folder, and turn “Keep in Dock” off and on again for profiles you kept in the Dock.
+- Fixed: a profile’s icon could disappear from the Dock after its launcher was updated.
+
 ## 1.0.0 (preview)
 
 The first downloadable build. What MultiRun does and how to install it are in the [README](README.md).

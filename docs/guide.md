@@ -160,11 +160,11 @@ First generate a private key outside the repository. The script writes the publi
 
 ```sh
 scripts/update-key.sh /path/outside/the/repo/update-private.key
-UPDATE_PRIVATE_KEY=/path/outside/the/repo/update-private.key scripts/release.sh 1.0.0 --local
+UPDATE_PRIVATE_KEY=/path/outside/the/repo/update-private.key scripts/release.sh 1.0.1 --local
 ```
 
 - `--local` signs ad hoc, for testing on your own Mac and for the preview.
-- The preview carries no update key: build it with `scripts/release.sh 1.0.0 --local --no-update-key`, with no `Resources/update-public-key.txt` present. That produces a zip and a DMG without a signature file.
+- The preview carries no update key: build it with `scripts/release.sh 1.0.1 --local --no-update-key`, with no `Resources/update-public-key.txt` present. That produces a zip and a DMG without a signature file.
 - For a signed public release, leave both flags out and provide `SIGN_IDENTITY` together with either `NOTARY_PROFILE` or `NOTARY_KEY`, `NOTARY_KEY_ID`, and `NOTARY_ISSUER`. The script builds a universal app, signs and notarizes it, and produces a zip, its Ed25519 signature, and a DMG.
 - The script doesn’t upload anything.
 - A build without an embedded public key never checks for updates and only offers the download page.

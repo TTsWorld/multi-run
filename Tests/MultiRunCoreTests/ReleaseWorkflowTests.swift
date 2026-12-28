@@ -68,7 +68,7 @@ final class ReleaseWorkflowTests: XCTestCase {
         let defaults = try runFileTool("/bin/zsh", [script.path], environment: environment(bin: bin))
         XCTAssertEqual(defaults.0, 0, defaults.1)
         let defaultInfo = try PropertyListSerialization.propertyList(from: Data(contentsOf: app.appendingPathComponent("Contents/Info.plist")), format: nil) as! [String: Any]
-        XCTAssertEqual(defaultInfo["CFBundleShortVersionString"] as? String, "1.0.0")
+        XCTAssertEqual(defaultInfo["CFBundleShortVersionString"] as? String, "1.0.1")
     }
     func testReleasePreflightFailsBeforeBuildAndListsMissingInputs() throws {
         let f = try Fixture(), scripts = try f.directory("scripts"), bin = try f.directory("bin")
@@ -158,6 +158,6 @@ final class ReleaseWorkflowTests: XCTestCase {
         XCTAssertNotEqual(rejected.0, 0); XCTAssertTrue(rejected.1.contains("仓库外"))
         XCTAssertFalse(repo.fm.fileExists(atPath: repo.root.appendingPathComponent("private-key").path))
         let build = try String(contentsOf: project.appendingPathComponent("scripts/build-app.sh"), encoding: .utf8)
-        XCTAssertTrue(build.contains("1.0.0"))
+        XCTAssertTrue(build.contains("1.0.1"))
     }
 }
