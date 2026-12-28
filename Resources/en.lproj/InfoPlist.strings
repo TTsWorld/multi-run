@@ -1,0 +1,1 @@
+"NSAppleEventsUsageDescription" = "Multi-run passes Claude sign-in callbacks to the Claude window you used last, so you don’t sign in to the wrong profile.";
