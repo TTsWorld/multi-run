@@ -48,7 +48,8 @@ public struct MacDockSystem: DockSystem {
     }
 
     public func restart() throws {
-        do { try run(URL(fileURLWithPath: "/usr/bin/killall"), ["Dock"]) }
+        // 默认信号会让程序坞在退出时把内存里的旧列表写回去，盖掉刚保存的，图标就丢了。
+        do { try run(URL(fileURLWithPath: "/usr/bin/killall"), ["-KILL", "Dock"]) }
         catch { throw MultiRunError(L("程序坞已更新，但重启失败，请稍后重试。", "The Dock was updated but couldn’t restart. Try again in a moment.")) }
     }
 }

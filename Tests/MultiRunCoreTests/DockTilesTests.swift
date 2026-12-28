@@ -70,7 +70,7 @@ final class DockTilesTests: XCTestCase {
             events.append("read"); XCTAssertTrue(synchronized); return [["user": "fresh"]]
         }, writeEntries: { _ in events.append("write") }, run: { url, arguments in
             recorder.record("dock.restart", [url.path] + arguments)
-            XCTAssertEqual(url.path, "/usr/bin/killall"); XCTAssertEqual(arguments, ["Dock"]); events.append("restart")
+            XCTAssertEqual(url.path, "/usr/bin/killall"); XCTAssertEqual(arguments, ["-KILL", "Dock"]); events.append("restart")
         })
         XCTAssertEqual(try system.read().first?["user"] as? String, "fresh")
         try system.write([]); try system.restart()
