@@ -54,12 +54,13 @@ The entry called Default is the official app itself, with the account you alread
 - Profiles are not a security sandbox: they all run as the same macOS user.
 - MultiRun doesn’t switch accounts for you or combine their limits. Use each account within the terms of its own service.
 - The preview doesn’t check for updates or update itself. Download newer versions from the Releases page.
+- To keep a profile in the Dock, turn on “Keep in Dock” in its settings. Don’t pin the running app’s icon: opened while MultiRun isn’t running, it uses your Default account.
+- Deleting MultiRun leaves your profiles’ sign-ins and chats in `~/.multi-run`. To remove them too, first delete your profiles and groups in MultiRun and quit it, then delete the app and empty the Trash.
 
 ## Learn more
 
 - [Guide](docs/guide.md): profiles and groups in detail, what MultiRun changes on your Mac, the command line, data and privacy, notes for each app
 - [Changelog](CHANGELOG.md)
-- [Design](docs/design.md) (in Chinese)
 
 ## Contributing
 
