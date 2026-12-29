@@ -1,0 +1,106 @@
+:root {
+  color-scheme: light dark;
+  --page: #fff;
+  --surface: #f2f4f7;
+  --ink: #1d2026;
+  --secondary: #5a616d;
+  --work: #4a8cf5;
+  --personal: #45b070;
+  --button: #34383e;
+  --button-text: #fff;
+  --window: #fff;
+  --line: #d7dbe1;
+  --bar: #dce0e6;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.55;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #16181c;
+    --surface: #202329;
+    --ink: #f1f3f6;
+    --secondary: #a4abb7;
+    --button: #f1f3f6;
+    --button-text: #1d2026;
+    --window: #292d34;
+    --line: #424751;
+    --bar: #454b55;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); }
+.container { width: min(1080px, calc(100% - 48px)); margin-inline: auto; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-block: 26px; }
+.brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; text-decoration: none; }
+.brand img { width: 32px; height: 32px; }
+nav, .footer-links { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+a { color: inherit; text-underline-offset: 3px; }
+nav a { color: var(--secondary); text-decoration: none; font-size: 15px; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+.hero { display: grid; grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); align-items: center; gap: 40px; padding-block: 70px 32px; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(40px, 4.7vw, 68px); font-weight: 700; letter-spacing: -.03em; line-height: 1.05; }
+:lang(zh-CN) h1 { letter-spacing: normal; line-height: 1.2; }
+h2 { font-size: clamp(28px, 3.1vw, 38px); letter-spacing: -.025em; line-height: 1.2; margin-bottom: 16px; }
+h1 .phrase { display: inline-block; }
+:lang(zh-CN) h2 { letter-spacing: normal; }
+.hero p { margin-top: 22px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; margin-top: 26px; }
+.download { display: inline-block; background: var(--button); color: var(--button-text); font-weight: 600; border-radius: 9px; padding: 13px 20px; text-decoration: none; }
+.note, footer { color: var(--secondary); font-size: 14px; }
+.demo { background: var(--surface); border-radius: 22px; padding: 26px 20px 16px; min-width: 0; }
+.windows { position: relative; height: clamp(320px, 33vw, 390px); }
+.app-window { position: absolute; width: 75%; height: 68%; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; background: var(--window); color: var(--ink); border: 1px solid var(--line); border-radius: 13px; overflow: hidden; box-shadow: 0 12px 32px #0002; text-align: left; font: inherit; padding: 0; cursor: pointer; transition: transform 260ms ease-out, opacity 260ms ease-out, box-shadow 260ms ease-out; }
+.app-window.work { top: 0; left: 2%; }
+.app-window.personal { bottom: 0; right: 2%; }
+.app-window[aria-pressed="false"] { z-index: 1; transform: scale(.97); opacity: .94; }
+.app-window[aria-pressed="true"] { z-index: 2; transform: translateY(-4px); box-shadow: 0 16px 36px #0003; }
+.app-window:focus-visible { outline-offset: -4px; }
+.titlebar { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-bottom: 1px solid var(--line); }
+.lights { display: flex; gap: 5px; }
+.lights i { width: 10px; height: 10px; border-radius: 50%; background: #ff6059; }
+.lights i:nth-child(2) { background: #ffbd2e; }
+.lights i:nth-child(3) { background: #28c840; }
+.window-name { font-weight: 600; font-size: 13px; }
+.chat { display: block; padding: 14px 16px; }
+.account { display: block; color: var(--secondary); font-size: 12px; overflow-wrap: anywhere; }
+.chat-line { display: block; background: var(--surface); border-radius: 8px; padding: 8px 10px; margin: 12px 0; font-size: 14px; font-weight: 500; }
+.bar { display: block; height: 7px; border-radius: 5px; background: var(--bar); margin-top: 9px; width: 87%; }
+.bar.short { width: 57%; }
+.dock { display: flex; gap: 15px; width: max-content; margin: 16px auto 0; padding: 10px 13px 5px; border: 1px solid var(--line); border-radius: 17px; background: var(--window); }
+.dock-tile { position: relative; border: 0; border-radius: 10px; background: transparent; padding: 0 0 10px; cursor: pointer; color: var(--ink); }
+.dock-tile svg { width: 46px; height: 46px; display: block; }
+.badge { position: absolute; bottom: 10px; right: -4px; display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--window); border-radius: 50%; background: var(--work); color: #15181c; font: 700 12px/1 system-ui, sans-serif; }
+.personal .badge { background: var(--personal); }
+.dock-tile::after { content: ""; position: absolute; bottom: 2px; left: calc(50% - 2px); width: 4px; height: 4px; border-radius: 50%; background: var(--secondary); }
+.dock-tile[aria-pressed="true"]::after { background: var(--ink); }
+section { padding-top: 96px; }
+section > p { max-width: 760px; }
+.screenshot { display: block; margin-top: 32px; }
+.screenshot img { display: block; width: 100%; height: auto; filter: drop-shadow(0 0 1px #0006) drop-shadow(0 10px 24px #0002); }
+ol { max-width: 760px; padding-left: 1.5em; margin-block: 24px; }
+li { padding-left: 8px; margin-block: 12px; }
+#install .download { margin-top: 24px; }
+dl { max-width: 760px; margin: 24px 0 0; }
+dt { font-weight: 600; margin-top: 24px; }
+dd { margin: 5px 0 0; color: var(--secondary); }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9em; }
+footer { padding-block: 85px 38px; }
+footer p { margin-top: 16px; }
+@media (max-width: 799px) {
+  .hero { grid-template-columns: 1fr; gap: 32px; padding-top: 36px; }
+  .windows { height: clamp(320px, 65vw, 400px); }
+  section { padding-top: 64px; }
+}
+@media (max-width: 480px) {
+  .container { width: calc(100% - 32px); }
+  header { align-items: flex-start; gap: 14px; }
+  nav { justify-content: flex-end; gap: 5px 13px; }
+  .demo { padding-inline: 10px; }
+  .app-window { width: 82%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-window, .app-window[aria-pressed] { transition: none; transform: none; }
+}

@@ -2,9 +2,9 @@
 
 [English](README.md) | 简体中文
 
-同一个应用，开多个分身，各登各的账号。
+免费的 Mac 应用多开 App。
 
-MultiRun 是一个 macOS 应用，让同一个应用的两个以上账号同时开着，不用退出一个再登另一个。适合在一台 Mac 上同时用工作账号和个人账号的人。
+同一个应用开多个分身，同时运行，各自独立。目前支持 Claude 和 Codex。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/main-zh-dark.png">

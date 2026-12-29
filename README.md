@@ -2,9 +2,9 @@
 
 English | [简体中文](README.zh-CN.md)
 
-Run several profiles of the same app, each with its own account.
+The free multi-instance app for Mac.
 
-MultiRun is a Mac app that keeps two or more accounts of the same app open side by side, so you don’t have to sign out of one to use another. It’s for people who use a work account and a personal account on one Mac.
+Run several profiles of the same app at once, each independent of the others. MultiRun currently supports Claude and Codex.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/main-en-dark.png">

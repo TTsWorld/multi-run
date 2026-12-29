@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MultiRun: the free multi-instance app for Mac</title>
+  <meta name="description" content="Run several profiles of the same app at once on your Mac. Currently supports Claude and Codex. Free and open source.">
+  <meta property="og:title" content="MultiRun: the free multi-instance app for Mac">
+  <meta property="og:description" content="Run several profiles of the same app at once on your Mac. Currently supports Claude and Codex. Free and open source.">
+  <link rel="alternate" hreflang="en" href="./index.html">
+  <link rel="alternate" hreflang="zh-CN" href="./zh/index.html">
+  <link rel="icon" type="image/svg+xml" href="./images/favicon.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./main.js" defer></script>
+</head>
+<body>
+  <header class="container">
+    <a class="brand" href="./index.html"><img src="./images/favicon.svg" alt="" width="32" height="32">MultiRun</a>
+    <nav>
+      <a href="https://github.com/TTsWorld/multi-run/blob/main/docs/guide.md">Guide</a>
+      <a href="https://github.com/TTsWorld/multi-run">GitHub</a>
+      <a href="zh/index.html" lang="zh-CN">简体中文</a>
+    </nav>
+  </header>
+  <main class="container">
+    <div class="hero">
+      <div>
+        <h1>The free <span class="phrase">multi-instance</span> app for Mac</h1>
+        <p>Run several profiles of the same app at once, each independent of the others.</p>
+        <div class="actions"><a class="download" href="https://github.com/TTsWorld/multi-run/releases/download/v1.0.3/MultiRun-1.0.3.zip">Download MultiRun 1.0.3</a><a href="https://github.com/TTsWorld/multi-run">View source on GitHub</a></div>
+        <p class="note">Currently supports Claude and Codex. Open source. macOS 14 or later. This is a preview: macOS will block the first launch until you <a href="#install">allow it</a>.</p>
+      </div>
+      <div class="demo">
+        <div class="windows">
+          <button type="button" class="app-window work" data-profile="work" aria-pressed="false" aria-label="Switch to Work: Review the release checklist, alex@company.example">
+            <span class="titlebar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="window-name">Work</span></span>
+            <span class="chat"><span class="account">alex@company.example</span><span class="chat-line">Review the release checklist</span><span class="bar" aria-hidden="true"></span><span class="bar short" aria-hidden="true"></span></span>
+          </button>
+          <button type="button" class="app-window personal" data-profile="personal" aria-pressed="true" aria-label="Switch to Personal: Plan a weekend trip, alex@home.example">
+            <span class="titlebar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="window-name">Personal</span></span>
+            <span class="chat"><span class="account">alex@home.example</span><span class="chat-line">Plan a weekend trip</span><span class="bar" aria-hidden="true"></span><span class="bar short" aria-hidden="true"></span></span>
+          </button>
+        </div>
+        <div class="dock">
+          <button type="button" class="dock-tile work" data-profile="work" aria-pressed="false" aria-label="Switch to Work">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="1" y="1" width="46" height="46" rx="11" fill="#54595f"/><rect x="11" y="12" width="26" height="24" rx="5" fill="#f1f3f6"/><path d="M16 19h16M16 24h11M16 29h14" stroke="#54595f" stroke-width="2.5" stroke-linecap="round"/></svg>
+            <span class="badge" aria-hidden="true">W</span>
+          </button>
+          <button type="button" class="dock-tile personal" data-profile="personal" aria-pressed="true" aria-label="Switch to Personal">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="1" y="1" width="46" height="46" rx="11" fill="#54595f"/><rect x="11" y="12" width="26" height="24" rx="5" fill="#f1f3f6"/><path d="M16 19h16M16 24h11M16 29h14" stroke="#54595f" stroke-width="2.5" stroke-linecap="round"/></svg>
+            <span class="badge" aria-hidden="true">P</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <section>
+      <h2>Every profile in one window</h2>
+      <p>Open, switch to or quit any profile from here. Each has its own sign-in, sessions and settings, and a colored badge so you can tell them apart in the Dock.</p>
+      <picture class="screenshot">
+        <source media="(prefers-color-scheme: dark)" srcset="./images/main-en-dark.png">
+        <img src="./images/main-en-light.png" width="1640" height="950" loading="lazy" alt="MultiRun showing Work and Personal profiles running at the same time">
+      </picture>
+    </section>
+    <section>
+      <h2>Share settings in a group</h2>
+      <p>Put profiles in a group and they use the same instructions and skills. Change them once and every profile in the group picks it up. <a href="https://github.com/TTsWorld/multi-run/blob/main/docs/guide.md#groups">See what's shared</a></p>
+    </section>
+    <section id="install">
+      <h2>Install the preview</h2>
+      <p>The preview isn't signed with an Apple developer certificate or notarized, so macOS blocks it the first time. You only need to do this once.</p>
+      <ol>
+        <li>Download the zip and unzip it.</li><li>Move MultiRun.app to your Applications folder.</li><li>Open it. When macOS shows a warning, close the warning.</li><li>Go to System Settings &gt; Privacy &amp; Security and scroll down to Security. Next to the message about MultiRun, click Open Anyway, then enter your login password.</li>
+      </ol>
+      <p>The button is available for about an hour after step 3. You can also <a href="https://github.com/TTsWorld/multi-run/blob/main/docs/guide.md#build-from-source">build it from source</a>.</p>
+      <a class="download" href="https://github.com/TTsWorld/multi-run/releases/download/v1.0.3/MultiRun-1.0.3.zip">Download MultiRun 1.0.3</a>
+    </section>
+    <section>
+      <h2>Before you start</h2>
+      <dl>
+        <dt>Which apps are supported?</dt><dd>Currently Claude and Codex. Install the official Claude.app or ChatGPT.app first. MultiRun makes its own copies and leaves the installed apps unchanged.</dd><dt>Where is my data?</dt><dd>On your Mac. Profiles you create are kept in <code>~/.multi-run</code>.</dd><dt>Are profiles sandboxed from each other?</dt><dd>No. They all run as the same macOS user. Profiles keep accounts apart, but they are not a security boundary.</dd><dt>Does it combine usage limits?</dt><dd>No. It doesn't switch accounts for you or combine limits, and each account must follow its provider's terms.</dd><dt>How do I update?</dt><dd>The preview doesn't check for updates. Download new versions from the <a href="https://github.com/TTsWorld/multi-run/releases">Releases page</a>.</dd>
+      </dl>
+    </section>
+  </main>
+  <footer class="container">
+    <div class="footer-links">
+      <a href="https://github.com/TTsWorld/multi-run/blob/main/LICENSE">Apache License 2.0</a>
+      <a href="https://github.com/TTsWorld/multi-run/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/TTsWorld/multi-run/issues">Report an issue</a>
+    </div>
+    <p>Unofficial: not affiliated with or endorsed by Anthropic or OpenAI.</p>
+  </footer>
+</body>
+</html>
