@@ -80,6 +80,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         installStatusItem()
         let initial = LaunchWindow.initial(arguments: launch, quiet: options.quiet, loginItem: loginLaunch, openedByLink: !pendingLinks.isEmpty)
         startModel(showing: initial)
+        #if MULTIRUN_PROBE
+        if let root = store.paths.isolatedRoot, let panel, let statusItem,
+           FileManager.default.fileExists(atPath: root.appendingPathComponent("probe").path) {
+            Probe(folder: root, model: model, window: window, panel: panel, item: statusItem).start()
+        }
+        #endif
     }
 
     func connect(_ model: AppModel, window: any MainWindow, isActive: @escaping () -> Bool) {

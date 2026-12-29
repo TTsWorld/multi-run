@@ -34,4 +34,4 @@
 - 自动更新，失败会回滚：`Sources/MultiRunCore/Update/`，缺正式公钥
 - 打包：`scripts/build-app.sh`；签名、公证、dmg：`scripts/release.sh`，没真正跑过公证
 - 自己画的应用图标：`Resources/AppIcon.icon`
-- 测试：`Tests/`、`scripts/test.sh`、`scripts/e2e.sh`
+- 测试：`Tests/`、`scripts/test.sh`、`scripts/e2e.sh`、`scripts/accept.sh`

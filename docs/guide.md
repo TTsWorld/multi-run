@@ -134,7 +134,7 @@ multirun update --check
 
 - The browser extension connects to whichever profile started last. If you delete that profile, open any other one to restore the connection.
 - Official signing and notarization have to be verified on a real system.
-- `scripts/e2e.sh` is run by hand with temporary stand-in apps and made-up data; it doesn’t test signing in to real accounts.
+- Acceptance checks use isolated data and never sign in to real accounts. The real-client checks require the installed desktop clients.
 - The build and release scripts print their messages in Chinese.
 
 Limits that belong to one app are under [Notes for each app](#notes-for-each-app).
@@ -153,6 +153,16 @@ scripts/build-app.sh
 The app is written to `build/MultiRun.app`. Drag it to Applications and open it. It is signed ad hoc and built for your Mac’s processor. Packaging compiles the icon with `actool`, which comes with Xcode.
 
 The repository doesn’t include an update key, so an app built from it never checks for updates.
+
+### Acceptance checks
+
+| Command | Checks |
+| --- | --- |
+| `scripts/accept.sh` | Fresh build, unit tests, signed update, rollback and background focus |
+| `scripts/accept.sh --ui` | Also runs the stand-in clients, real window interactions and update with a window open |
+| `scripts/accept.sh --real` | Also checks the installed real clients and user data isolation without signing in |
+
+Combine `--ui --real` before releasing. Both flags can open windows and launch clients, so ask the person using the Mac first. Use `--only build` or `--only window:menus` to run selected steps and their required builds. Repeat `--only` to select multiple steps. Logs are in `build/accept/`.
 
 ## Releasing
 

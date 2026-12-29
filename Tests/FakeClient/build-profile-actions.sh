@@ -3,7 +3,10 @@ set -euo pipefail
 project="$(cd "$(dirname "$0")/../.." && pwd)"
 products="${2:-}"
 if [[ -z "$products" ]]; then
-  products="$(cd "$project" && swift build -c release -debug-info-format none -j 3 --triple "$(/usr/bin/uname -m)-apple-macosx14.0" --show-bin-path)"
+  # 两种架构可能共用一个产物目录，留下的不一定是本机架构，所以先按本机架构编译一次。
+  args=(build -c release -debug-info-format none --disable-sandbox -j 3 --triple "$(/usr/bin/uname -m)-apple-macosx14.0")
+  (cd "$project" && swift "${args[@]}" --product MultiRunCore >&2)
+  products="$(cd "$project" && swift "${args[@]}" --show-bin-path)"
 fi
 objects=()
 if [[ -f "$products/MultiRunCore.o" ]]; then
