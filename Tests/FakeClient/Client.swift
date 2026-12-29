@@ -66,7 +66,9 @@ struct FakeClient {
     @MainActor
     static func main() {
         let application = NSApplication.shared
-        application.setActivationPolicy(.accessory)
+        // 去掉 LSUIElement 的副本要和真实客户端一样是普通应用，系统才会发启动和退出通知。
+        let background = Bundle.main.object(forInfoDictionaryKey: "LSUIElement") as? Bool == true
+        application.setActivationPolicy(background ? .accessory : .regular)
         let delegate = ClientDelegate()
         application.delegate = delegate
         withExtendedLifetime(delegate) { application.run() }
