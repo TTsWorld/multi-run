@@ -45,9 +45,12 @@ public final class InstanceController: ObservableObject {
     private var launches: [UUID: Task<pid_t, Error>] = [:]
     private var returnedProcesses: [ProcessIdentity: ApplicationProcess] = [:]
     var ownLaunches: Set<ProcessIdentity> = []
+    private var knownProfilePIDs: [pid_t: UUID] = [:]
     private var failedLaunchTimes: [UUID: Date] = [:]
     private var corrections: [UUID: Task<Void, Never>] = [:]
     private var correctedAt: [UUID: Date] = [:]
+    // 裸副本正在用默认分身的数据，要尽快退出；实测两个客户端启动 0.3 秒后就能正常退出。
+    private static let bareCopyMinimumAge: TimeInterval = 0.5
     private var persistentKeys: Set<String> = []
     private var observation: (() -> Void)?
     private var timer: Timer?
@@ -177,6 +180,7 @@ public final class InstanceController: ObservableObject {
         for process in processes {
             if let id = matched.assignments[process.identity] {
                 observed[id, default: []].append(process)
+                if isMonitoring { knownProfilePIDs[process.identity.pid] = id }
             }
         }
         for id in observed.keys { observed[id]?.sort { $0.identity.pid < $1.identity.pid } }
@@ -352,6 +356,8 @@ public final class InstanceController: ObservableObject {
                     let reason = error.localizedDescription
                     throw MultiRunError(L("客户端启动失败：\(reason) 请根据上述原因检查客户端安装和权限后重试。", "The client couldn’t open: \(reason) Check the client’s installation and permissions, then try again."))
                 }
+                // 一启动就崩溃时，退出通知可能在启动失败之后才到，不能当成别人启动的副本。
+                if isMonitoring && knownProfilePIDs[process.identity.pid] == nil { knownProfilePIDs[process.identity.pid] = id }
                 if process.isTerminated || (process.identity.startedAt != nil && !workspace.isAlive(process.identity)) {
                     throw MultiRunError(L("客户端在启动后立即退出，请查看客户端提示后重试。", "The client quit right after opening. Check any message it showed, then try again."))
                 }
@@ -365,6 +371,7 @@ public final class InstanceController: ObservableObject {
                     }
                     ownLaunches.insert(process.identity)
                     returnedProcesses[process.identity] = process
+                    if isMonitoring { knownProfilePIDs[process.identity.pid] = id }
                     if profile.client == .claude { onClaudeLaunched?() }
                     return process.identity.pid
                 }
@@ -447,9 +454,9 @@ public final class InstanceController: ObservableObject {
         }
     }
 
-    func waitUntilMature(_ identity: ProcessIdentity) async throws {
+    func waitUntilMature(_ identity: ProcessIdentity, minimumAge: TimeInterval = 5) async throws {
         guard let started = identity.startedAt else { throw Self.uncertainQuit }
-        while now().timeIntervalSince(started) < 5 {
+        while now().timeIntervalSince(started) < minimumAge {
             try Task.checkCancellation()
             await pause()
         }
@@ -458,9 +465,12 @@ public final class InstanceController: ObservableObject {
 
     public func startMonitoring() {
         guard !isMonitoring else { return }
-        observation = workspace.observeChanges { [weak self] process in
+        observation = workspace.observeChanges { [weak self] change in
             guard let self else { return }
-            if process?.bundleIdentifier == self.bundleIdentifiers[.claude] { self.onClaudeLaunched?() }
+            if case .launched(let process) = change, process.bundleIdentifier == self.bundleIdentifiers[.claude] {
+                self.onClaudeLaunched?()
+            }
+            if case .terminated(let process) = change { self.correctTerminatedCopy(process) }
             try? self.refresh()
         }
         let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in
@@ -485,29 +495,50 @@ public final class InstanceController: ObservableObject {
         updateTask?.cancel()
         for task in corrections.values { task.cancel() }
         corrections.removeAll()
+        knownProfilePIDs.removeAll()
         for key in Array(noticeIssues.keys) where key.hasPrefix("claude-code-") { setIssue(key, nil) }
         publishStates()
     }
 
     private func correctBareCopies(_ candidates: [ProcessIdentity: UUID]) {
         for (identity, id) in candidates.sorted(by: { $0.key.pid < $1.key.pid }) {
-            guard identity.startedAt != nil, corrections[id] == nil, launches[id] == nil, !quitRequests.contains(id),
-                  now().timeIntervalSince(correctedAt[id] ?? .distantPast) >= 20,
-                  let profile = profiles.first(where: { $0.id == id }), profile.origin != .system else { continue }
-            do {
-                // 正在修改分身时不安排新的纠正，等待持锁操作完成。
-                let lock = try store.acquireProfileLock(id)
-                defer { withExtendedLifetime(lock) {} }
-                try store.validateForLaunch(profile)
-            } catch FileLockFailure.busy { continue }
-            catch {
-                setIssue("correction-\(id)", error.localizedDescription, presentation: .persistent)
-                continue
-            }
-            let scheduledAt = now()
-            correctedAt[id] = scheduledAt
-            corrections[id] = Task { await self.correctBareCopy(profile, identity: identity, scheduledAt: scheduledAt) }
+            guard identity.startedAt != nil else { continue }
+            scheduleCorrection(id, identity: identity)
         }
+    }
+
+    private func correctTerminatedCopy(_ process: ApplicationProcess) {
+        let pid = process.identity.pid
+        // 刷新可能先于退出通知，已确认归属的 PID 要保留到收到通知。
+        let knownProfile = knownProfilePIDs.removeValue(forKey: pid)
+        guard let url = process.bundleURL, let id = RuntimeStore.owner(of: url, root: store.paths.runtimes),
+              let profile = profiles.first(where: { $0.id == id && $0.origin != .system }),
+              process.bundleIdentifier == bundleIdentifiers[profile.client],
+              knownProfile != id,
+              instances[id]?.contains(where: { $0.identity.pid == pid }) != true,
+              !returnedProcesses.keys.contains(where: { $0.pid == pid }),
+              !ownLaunches.contains(where: { $0.pid == pid }),
+              instances[id]?.contains(where: { workspace.isAlive($0.identity) }) != true else { return }
+        scheduleCorrection(id, identity: ProcessIdentity(pid: pid, startedAt: nil))
+    }
+
+    private func scheduleCorrection(_ id: UUID, identity: ProcessIdentity) {
+        guard isMonitoring, automaticActionsEnabled, corrections[id] == nil, launches[id] == nil, !quitRequests.contains(id),
+              now().timeIntervalSince(correctedAt[id] ?? .distantPast) >= 20,
+              let profile = profiles.first(where: { $0.id == id }), profile.origin != .system else { return }
+        do {
+            // 正在修改分身时不安排新的纠正，等待持锁操作完成。
+            let lock = try store.acquireProfileLock(id)
+            defer { withExtendedLifetime(lock) {} }
+            try store.validateForLaunch(profile)
+        } catch FileLockFailure.busy { return }
+        catch {
+            setIssue("correction-\(id)", error.localizedDescription, presentation: .persistent)
+            return
+        }
+        let scheduledAt = now()
+        correctedAt[id] = scheduledAt
+        corrections[id] = Task { await self.correctBareCopy(profile, identity: identity, scheduledAt: scheduledAt) }
         publishStates()
     }
 
@@ -522,28 +553,39 @@ public final class InstanceController: ObservableObject {
             if correctedAt[id] == scheduledAt { corrections[id] = nil; publishStates() }
         }
         do {
-            try await waitUntilMature(identity)
-            guard isMonitoring, automaticActionsEnabled, launches[id] == nil else { return }
+            if identity.startedAt != nil {
+                try await waitUntilMature(identity, minimumAge: Self.bareCopyMinimumAge)
+            }
+            try Task.checkCancellation()
+            guard isMonitoring, automaticActionsEnabled, launches[id] == nil, !quitRequests.contains(id) else { return }
             var lock: FileLock? = try store.acquireProfileLock(id)
             defer { withExtendedLifetime(lock) {} }
             let current = try currentProfile(profile)
             try store.validateForLaunch(current)
-            guard workspace.isAlive(identity), match(processSnapshot()).bareCopies[identity] == id else { return }
-            guard workspace.terminate(identity) else { throw Self.uncertainQuit }
-            let deadline = now().addingTimeInterval(15)
-            while workspace.isAlive(identity) && now() < deadline {
+            if identity.startedAt != nil, workspace.isAlive(identity) {
+                let stillBare = match(processSnapshot()).bareCopies[identity] == id
+                if workspace.isAlive(identity) {
+                    guard stillBare else { return }
+                    guard workspace.terminate(identity) || !workspace.isAlive(identity) else { throw Self.uncertainQuit }
+                }
+                let deadline = now().addingTimeInterval(15)
+                while workspace.isAlive(identity) && now() < deadline {
+                    try Task.checkCancellation()
+                    await pause()
+                }
                 try Task.checkCancellation()
-                await pause()
-            }
-            try Task.checkCancellation()
-            guard !workspace.isAlive(identity) else {
-                throw MultiRunError(L("副本仍在运行，可能在等你确认；请退出它后重新打开分身。", "A copy is still running and may be waiting for you to confirm something. Quit it, then open the profile again."))
+                guard !workspace.isAlive(identity) else {
+                    throw MultiRunError(L("副本仍在运行，可能在等你确认；请退出它后重新打开分身。", "A copy is still running and may be waiting for you to confirm something. Quit it, then open the profile again."))
+                }
             }
             let latest = processSnapshot()
             guard !latest.contains(where: { $0.identity.pid == identity.pid }),
                   !match(latest).bareCopies.values.contains(id) else { return }
             lock = nil
-            guard isMonitoring, automaticActionsEnabled else { return }
+            try refresh()
+            guard isMonitoring, automaticActionsEnabled, launches[id] == nil, !quitRequests.contains(id),
+                  instances[id]?.isEmpty != false else { return }
+            updateCandidates[id] = nil
             corrections[id] = nil
             _ = try await open(current)
         } catch is CancellationError {

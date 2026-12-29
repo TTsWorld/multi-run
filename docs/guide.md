@@ -39,6 +39,7 @@ Change a shared item once and every member of the group sees it.
 - A copy gets its own name, such as “Claude Work”, and a custom Finder icon: the official icon with a colored circle and an initial. MultiRun changes nothing inside the copy’s `Contents` folder, which holds `Info.plist` and the code signature.
 - If the copy can’t be made, the profile opens from the installed official app instead, still with its own data folder.
 - When the installed official app is newer than a copy, MultiRun replaces the copy the next time you open that profile.
+- While MultiRun is running, if an update within a profile restarts its app copy, MultiRun reopens the same profile.
 
 ## Notes for each app
 

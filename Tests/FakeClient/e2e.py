@@ -476,6 +476,8 @@ class Harness:
         path = app / "Contents/Info.plist"
         info = plistlib.loads(path.read_bytes())
         info.update(CFBundleShortVersionString="2.0", CFBundleVersion="2")
+        # 系统不为后台应用发启动和退出通知；真实客户端是普通应用，后面的场景要和它一致。
+        info.pop("LSUIElement", None)
         path.write_bytes(plistlib.dumps(info))
         self.sign(app)
         pid = self.open(entry)
@@ -506,8 +508,7 @@ class Harness:
         self.check("重新启动前 MultiRun 正常退出", self.quit_manager())
         self.start_manager(environment)
 
-    def correction_with_manager(self, entry):
-        self.start_manager()
+    def correction_with_manager(self, entry, default_pid=None):
         previous = {row["pid"] for row in self.records()}
         bundle = self.runtime(entry)
         subprocess.run(["/usr/bin/open", "-n", str(bundle)], env=self.clean_environment(), check=True, timeout=10)
@@ -517,11 +518,33 @@ class Harness:
 
         row = self.wait(corrected, "等待应用纠正裸副本")
         bare = [item for item in self.records() if item["pid"] not in previous and item["userDataDir"] is None and Path(item["bundlePath"]).resolve() == bundle]
-        self.check("应用运行时确实启动过裸副本", bool(bare))
+        client = entry["client"]
+        self.check(client + " 应用运行时确实启动过裸副本", bool(bare))
+        if default_pid is not None:
+            self.check(client + " 裸副本因默认数据目录被占用而自行退出", all(item.get("singleInstanceRejected") for item in bare))
         self.wait(lambda: all(not self.owned(item["pid"]) for item in bare), "等待裸副本退出")
-        self.check("应用将裸副本重开到正确配置", self.owned(row["pid"]) and self.manager.poll() is None)
+        self.check(client + " 应用将裸副本重开到正确配置", self.owned(row["pid"]) and self.manager.poll() is None)
         self.verify_launch(entry, row["pid"])
+        if default_pid is not None:
+            default = next(item for item in self.entries() if item["client"] == client and item["origin"] == "system")
+            self.check(client + " 默认实例 PID 不变", default["pid"] == default_pid and self.owned(default_pid))
         self.quit(entry, row["pid"])
+
+    def correction_with_default(self, entry):
+        client = entry["client"]
+        default = next(row for row in self.entries() if row["client"] == client and row["origin"] == "system")
+        pd = self.open(default)
+        try:
+            pid = self.open(entry)
+            self.verify_launch(entry, pid)
+            previous = {row["pid"] for row in self.records()}
+            self.quit(entry, pid)
+            time.sleep(6)
+            self.check(client + " 分身正常退出后不会自行重开", self.entry(entry["id"])["state"] == "stopped"
+                       and not any(row["pid"] not in previous and row["userDataDir"] == entry["dataDirectory"] for row in self.records()))
+            self.correction_with_manager(entry, default_pid=pd)
+        finally:
+            self.quit(default, pd)
 
     def visible_windows(self):
         return int(self.profile_command("windows", str(self.manager.pid)))
@@ -641,7 +664,17 @@ def main():
             harness.external_instance(a)
             harness.bare_without_manager(a, b)
             harness.upgrade(a)
-        harness.correction_with_manager(pairs["codex"][0])
+        harness.start_manager()
+        for a, b in pairs.values():
+            harness.correction_with_manager(a)
+        # 只在单实例场景启用，避免改变之前各场景的启动行为。
+        single_instance = harness.log.parent / "single-instance"
+        single_instance.touch()
+        try:
+            for a, b in pairs.values():
+                harness.correction_with_default(b)
+        finally:
+            single_instance.unlink()
         harness.integrated_services()
         harness.english_commands()
         harness.launch_shows_window()

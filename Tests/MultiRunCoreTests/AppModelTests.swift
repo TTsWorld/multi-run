@@ -214,7 +214,7 @@ final class AppModelTests: XCTestCase {
     func testDeletingWhileBareCorrectionWaitsCancelsItWithoutAnUnrelatedError() async throws {
         let f = try ControllerFixture(), model = lifecycleModel(f)
         f.clock.step = 0
-        _ = f.workspace.add(pid: 998, started: 99,
+        _ = f.workspace.add(pid: 998, started: 100,
                             app: f.files.paths.runtimes.appendingPathComponent("\(f.profile.id.uuidString)/Claude 工作.app"), args: ["fake"])
         f.controller.startMonitoring()
         defer { f.controller.stopMonitoring() }

@@ -1,8 +1,11 @@
 import AppKit
+import CryptoKit
 import Darwin
 
 @MainActor
 final class ClientDelegate: NSObject, NSApplicationDelegate {
+    private var instanceLock: Int32?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard let directory = Bundle.main.object(forInfoDictionaryKey: "MultiRunLogDirectory") as? String else { NSApp.terminate(nil); return }
         let environment = ProcessInfo.processInfo.environment
@@ -24,6 +27,21 @@ final class ClientDelegate: NSObject, NSApplicationDelegate {
         do {
             let folder = URL(fileURLWithPath: directory)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            var rejected = false
+            if FileManager.default.fileExists(atPath: folder.appendingPathComponent("single-instance").path) {
+                let key = dataDirectory.map { URL(fileURLWithPath: $0).resolvingSymlinksInPath().path } ?? "default"
+                let hash = SHA256.hash(data: Data(key.utf8)).map { String(format: "%02x", $0) }.joined()
+                let path = folder.appendingPathComponent("\(Bundle.main.bundleIdentifier ?? "unknown")-\(hash).lock")
+                let descriptor = Darwin.open(path.path, O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
+                guard descriptor >= 0 else { NSApp.terminate(nil); return }
+                if flock(descriptor, LOCK_EX | LOCK_NB) == 0 { instanceLock = descriptor }
+                else {
+                    rejected = errno == EWOULDBLOCK
+                    Darwin.close(descriptor)
+                    guard rejected else { NSApp.terminate(nil); return }
+                }
+                record["singleInstanceRejected"] = rejected
+            }
             var line = try JSONSerialization.data(withJSONObject: record, options: [.sortedKeys])
             line.append(10)
             let descriptor = Darwin.open(folder.appendingPathComponent("launches.jsonl").path, O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0o600)
@@ -31,10 +49,14 @@ final class ClientDelegate: NSObject, NSApplicationDelegate {
             defer { flock(descriptor, LOCK_UN); Darwin.close(descriptor) }
             guard flock(descriptor, LOCK_EX) == 0 else { NSApp.terminate(nil); return }
             _ = line.withUnsafeBytes { Darwin.write(descriptor, $0.baseAddress, $0.count) }
+            if rejected { NSApp.terminate(nil); return }
         } catch { NSApp.terminate(nil); return }
         Timer.scheduledTimer(withTimeInterval: 90, repeats: false) { _ in
             Task { @MainActor in NSApp.terminate(nil) }
         }.tolerance = 0.5
+    }
+    func applicationWillTerminate(_ notification: Notification) {
+        if let instanceLock { Darwin.close(instanceLock) }
     }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply { .terminateNow }
 }

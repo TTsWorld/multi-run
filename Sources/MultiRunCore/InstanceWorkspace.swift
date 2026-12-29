@@ -1,5 +1,11 @@
 import AppKit
 
+public enum InstanceWorkspaceChange {
+    case launched(ApplicationProcess)
+    case terminated(ApplicationProcess)
+    case other
+}
+
 @MainActor
 public protocol InstanceWorkspace: AnyObject {
     var applications: [ApplicationProcess] { get }
@@ -8,11 +14,11 @@ public protocol InstanceWorkspace: AnyObject {
     func activate(_ process: ProcessIdentity)
     func terminate(_ process: ProcessIdentity) -> Bool
     func isAlive(_ process: ProcessIdentity) -> Bool
-    func observeChanges(_ changed: @escaping (ApplicationProcess?) -> Void) -> () -> Void
+    func observeChanges(_ changed: @escaping (InstanceWorkspaceChange) -> Void) -> () -> Void
 }
 
 public extension InstanceWorkspace {
-    func observeChanges(_ changed: @escaping (ApplicationProcess?) -> Void) -> () -> Void { {} }
+    func observeChanges(_ changed: @escaping (InstanceWorkspaceChange) -> Void) -> () -> Void { {} }
     func isAlive(_ process: ProcessIdentity) -> Bool {
         process.startedAt != nil && ProcessInspector.identity(pid: process.pid) == process
     }
@@ -29,14 +35,24 @@ public final class SystemInstanceWorkspace: InstanceWorkspace {
         ApplicationProcess(pid: app.processIdentifier, startedAt: ProcessInspector.identity(pid: app.processIdentifier)?.startedAt,
                            bundleIdentifier: app.bundleIdentifier ?? "", bundleURL: app.bundleURL, isTerminated: app.isTerminated)
     }
-    public func observeChanges(_ changed: @escaping (ApplicationProcess?) -> Void) -> () -> Void {
+    public func observeChanges(_ changed: @escaping (InstanceWorkspaceChange) -> Void) -> () -> Void {
         let center = NSWorkspace.shared.notificationCenter
         let tokens = [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification,
                       NSWorkspace.didActivateApplicationNotification].map { name in
             center.addObserver(forName: name, object: nil, queue: .main) { notification in
                 MainActor.assumeIsolated {
                     let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-                    changed(name == NSWorkspace.didLaunchApplicationNotification ? app.map(Self.snapshot) : nil)
+                    switch name {
+                    case NSWorkspace.didLaunchApplicationNotification:
+                        changed(app.map { .launched(Self.snapshot($0)) } ?? .other)
+                    case NSWorkspace.didTerminateApplicationNotification:
+                        changed(app.map {
+                            .terminated(ApplicationProcess(pid: $0.processIdentifier, startedAt: nil,
+                                                           bundleIdentifier: $0.bundleIdentifier ?? "", bundleURL: $0.bundleURL,
+                                                           isTerminated: true))
+                        } ?? .other)
+                    default: changed(.other)
+                    }
                 }
             }
         }

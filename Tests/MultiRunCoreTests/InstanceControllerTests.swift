@@ -30,14 +30,22 @@ final class FakeWorkspace: InstanceWorkspace {
     var gate: CheckedContinuation<Void, Never>?
     var delayLaunch = false
     var onReadApplications: (() -> Void)?
-    var onChange: ((ApplicationProcess?) -> Void)?
-    func observeChanges(_ changed: @escaping (ApplicationProcess?) -> Void) -> () -> Void {
+    var onChange: ((InstanceWorkspaceChange) -> Void)?
+    func observeChanges(_ changed: @escaping (InstanceWorkspaceChange) -> Void) -> () -> Void {
         onChange = changed
         return { [weak self] in self?.onChange = nil }
     }
-    func notifyChange(_ process: ApplicationProcess? = nil) {
+    func notifyChange(_ change: InstanceWorkspaceChange = .other) {
         recorder?.record("workspace.changed")
-        onChange?(process)
+        onChange?(change)
+    }
+    func notifyTermination(_ process: ApplicationProcess) {
+        processList.removeAll { $0.identity == process.identity }
+        hiddenProcesses.removeAll { $0.identity == process.identity }
+        arguments[process.identity.pid] = nil
+        notifyChange(.terminated(ApplicationProcess(pid: process.identity.pid, startedAt: nil,
+                                                    bundleIdentifier: process.bundleIdentifier, bundleURL: process.bundleURL,
+                                                    isTerminated: true)))
     }
     var hideLaunchedProcess = false
     var hiddenProcesses: [ApplicationProcess] = []
@@ -93,13 +101,13 @@ final class ControllerFixture {
     let actions = RuntimeActions()
     let controller: InstanceController
 
-    init() throws {
+    init(client: ClientKind = .claude) throws {
         files = try Fixture()
         workspace.recorder = SystemCallRecorder(file: files.paths.systemCalls)
         let store = files.store
-        profile = try store.create(client: .claude, name: "工作")
-        official = try files.app(bundle: "test.claude")
-        let locator = ClientLocator(options: DevelopmentOptions(environment: ["MULTIRUN_CLAUDE_APP": official.path]),
+        profile = try store.create(client: client, name: "工作")
+        official = try files.app(bundle: "test.\(client.rawValue)")
+        let locator = ClientLocator(options: DevelopmentOptions(environment: ["MULTIRUN_\(client.rawValue.uppercased())_APP": official.path]),
                                     home: files.root, applications: files.root, registered: { _ in nil })
         let workspace = self.workspace, clock = self.clock
         controller = InstanceController(store: store, runtimes: actions.store(root: files.paths.runtimes), locator: locator,
@@ -107,8 +115,10 @@ final class ControllerFixture {
                                         claudeCodeSessions: ClaudeCodeSessions(processes: { [] }, environment: { _ in nil }),
                                         workspace: workspace, readArguments: { workspace.arguments[$0] }, now: { clock.value }, pause: { await clock.pause() })
     }
+    var copyURL: URL { files.paths.runtimes.appendingPathComponent("\(profile.id.uuidString)/\(ClientSpec(profile.client).title) 工作.app") }
+    var bundleID: String { "test.\(profile.client.rawValue)" }
     func bare(pid: pid_t = 50, args: [String]? = ["fake"]) -> ApplicationProcess {
-        workspace.add(pid: pid, app: files.paths.runtimes.appendingPathComponent("\(profile.id.uuidString)/Claude 工作.app"), args: args)
+        workspace.add(pid: pid, app: copyURL, args: args, bundle: bundleID)
     }
     func drain() async {
         for _ in 0..<150 { await Task.yield() }
@@ -117,6 +127,224 @@ final class ControllerFixture {
 
 @MainActor
 final class InstanceControllerTests: XCTestCase {
+    func testShortLivedBareCopyTerminationReopensProfile() async throws {
+        for client in ClientKind.allCases {
+            let f = try ControllerFixture(client: client)
+            try await f.controller.quit(f.profile)
+            f.controller.startMonitoring()
+            defer { f.controller.stopMonitoring() }
+            let defaultProcess = f.workspace.add(pid: 70, app: f.official, args: ["fake"], bundle: f.bundleID)
+            f.workspace.notifyChange()
+            let bare = f.workspace.add(pid: 801, started: 100, app: f.copyURL, args: ["fake"], bundle: f.bundleID)
+            f.workspace.notifyTermination(bare)
+            await f.drain()
+            XCTAssertEqual(f.workspace.launches, 1, client.rawValue)
+            XCTAssertTrue(f.workspace.terminations.isEmpty)
+            XCTAssertEqual(f.controller.instances[Profile.system(client).id]?.first?.identity, defaultProcess.identity)
+            XCTAssertEqual(f.controller.state(for: f.profile), .running)
+        }
+    }
+
+    func testBareCopyExitingDuringWaitReopensOnlyOnce() async throws {
+        for client in ClientKind.allCases {
+            for notify in [false, true] {
+                let f = try ControllerFixture(client: client)
+                f.clock.step = 0
+                let bare = f.workspace.add(pid: 801, started: 100, app: f.copyURL, args: ["fake"], bundle: f.bundleID)
+                f.controller.startMonitoring()
+                defer { f.controller.stopMonitoring() }
+                await f.drain()
+                XCTAssertEqual(f.workspace.launches, 0)
+                if notify { f.workspace.notifyTermination(bare) }
+                else { f.workspace.applications.removeAll() }
+                f.clock.value = Date(timeIntervalSince1970: 104)
+                await f.drain()
+                XCTAssertEqual(f.workspace.launches, 1, client.rawValue)
+                XCTAssertTrue(f.workspace.terminations.isEmpty)
+                f.workspace.notifyTermination(bare)
+                await f.drain()
+                XCTAssertEqual(f.workspace.launches, 1)
+            }
+        }
+    }
+
+    func testKnownCopyTerminationDoesNotReopenProfile() async throws {
+        for client in ClientKind.allCases {
+            for reason in ["normal", "quit", "crash"] {
+                let f = try ControllerFixture(client: client)
+                f.controller.startMonitoring()
+                defer { f.controller.stopMonitoring() }
+                let process: ApplicationProcess
+                if reason == "quit" {
+                    _ = try await f.controller.open(f.profile)
+                    process = try XCTUnwrap(f.controller.instances[f.profile.id]?.first)
+                    f.workspace.removeOnTerminate = true
+                    try await f.controller.quit(f.profile)
+                    XCTAssertEqual(f.controller.state(for: f.profile), .stopped)
+                } else {
+                    process = f.bare(args: ["fake", "--user-data-dir=" + f.files.store.directories(for: f.profile).data!.path])
+                    f.workspace.notifyChange(.launched(process))
+                    XCTAssertEqual(f.controller.state(for: f.profile), .running)
+                    if reason == "crash" {
+                        f.workspace.applications.removeAll()
+                        try f.controller.refresh()
+                    }
+                }
+                let before = f.workspace.launches
+                f.workspace.notifyTermination(process)
+                f.clock.value.addTimeInterval(25)
+                await f.drain()
+                XCTAssertEqual(f.workspace.launches, before, "\(client.rawValue) \(reason)")
+                XCTAssertEqual(f.controller.state(for: f.profile), .stopped)
+            }
+        }
+    }
+
+    func testTerminatedCopyCorrectionGuards() async throws {
+        for client in ClientKind.allCases {
+            for reason in ["running", "starting", "quitting", "stopped-monitoring", "disabled", "foreign", "unlisted", "system", "bundle", "lock", "ownership"] {
+                let f = try ControllerFixture(client: client)
+                f.controller.startMonitoring()
+                defer { f.controller.stopMonitoring() }
+                var request: Task<pid_t, Error>?
+                var lock: FileLock?
+                var app = f.copyURL
+                var bundle = f.bundleID
+                switch reason {
+                case "running": _ = try await f.controller.open(f.profile)
+                case "starting":
+                    f.clock.step = 0
+                    f.workspace.delayLaunch = true
+                    request = Task { try await f.controller.open(f.profile) }
+                    await f.drain()
+                    XCTAssertNotNil(f.workspace.gate)
+                case "quitting":
+                    _ = try await f.controller.open(f.profile)
+                    try await f.controller.quit(f.profile)
+                    XCTAssertEqual(f.controller.state(for: f.profile), .stopping)
+                    f.workspace.applications.removeAll()
+                case "stopped-monitoring": f.controller.stopMonitoring()
+                case "disabled": f.controller.automaticActionsEnabled = false
+                case "foreign": app = f.files.root.appendingPathComponent("Other.app")
+                case "unlisted": app = f.files.paths.runtimes.appendingPathComponent("\(UUID().uuidString)/Other.app")
+                case "system": app = f.files.paths.runtimes.appendingPathComponent("\(Profile.system(client).id.uuidString)/Other.app")
+                case "bundle": bundle = "test.unrelated"
+                case "lock": lock = try f.files.store.acquireProfileLock(f.profile.id)
+                case "ownership":
+                    try f.files.fm.removeItem(at: f.files.store.managedRoot(for: f.profile).appendingPathComponent("owner.json"))
+                default: break
+                }
+                let before = f.workspace.launches
+                let bare = f.workspace.add(pid: 801, app: app, args: ["fake"], bundle: bundle)
+                f.workspace.notifyTermination(bare)
+                await f.drain()
+                XCTAssertEqual(f.workspace.launches, before, "\(client.rawValue) \(reason)")
+                withExtendedLifetime(lock) {}
+                if let request {
+                    f.workspace.gate?.resume(); f.workspace.gate = nil
+                    _ = try await request.value
+                }
+            }
+        }
+    }
+
+    func testOwnLaunchThatExitsImmediatelyIsNotRetried() async throws {
+        for client in ClientKind.allCases {
+            let f = try ControllerFixture(client: client)
+            f.controller.startMonitoring()
+            defer { f.controller.stopMonitoring() }
+            f.workspace.instantExit = true
+            do { _ = try await f.controller.open(f.profile); XCTFail("操作应被拒绝") } catch {}
+            f.workspace.instantExit = false
+            f.workspace.notifyTermination(ApplicationProcess(pid: 101, startedAt: nil, bundleIdentifier: f.bundleID, bundleURL: f.copyURL))
+            await f.drain()
+            XCTAssertEqual(f.workspace.launches, 1, client.rawValue)
+        }
+    }
+
+    func testTerminatedCopyCorrectionRateLimit() async throws {
+        for client in ClientKind.allCases {
+            let f = try ControllerFixture(client: client)
+            f.clock.step = 0
+            f.controller.startMonitoring()
+            defer { f.controller.stopMonitoring() }
+            f.workspace.notifyTermination(f.bare())
+            await f.drain()
+            XCTAssertEqual(f.workspace.launches, 1)
+            let process = try XCTUnwrap(f.controller.instances[f.profile.id]?.first)
+            f.workspace.notifyTermination(process)
+            f.workspace.notifyTermination(f.bare(pid: 51))
+            await f.drain()
+            XCTAssertEqual(f.workspace.launches, 1)
+            f.clock.value.addTimeInterval(20)
+            f.workspace.notifyTermination(f.bare(pid: 52))
+            await f.drain()
+            XCTAssertEqual(f.workspace.launches, 2)
+        }
+    }
+
+    func testBareCopyExitingDuringOwnershipRecheckReopens() async throws {
+        for client in ClientKind.allCases {
+            let f = try ControllerFixture(client: client)
+            f.clock.step = 0
+            _ = f.workspace.add(pid: 801, started: 100, app: f.copyURL, args: ["fake"], bundle: f.bundleID)
+            f.controller.startMonitoring()
+            defer { f.controller.stopMonitoring() }
+            await f.drain()
+            f.workspace.onReadApplications = {
+                f.workspace.onReadApplications = nil
+                f.workspace.applications.removeAll()
+            }
+            f.clock.value.addTimeInterval(4)
+            await f.drain()
+            XCTAssertEqual(f.workspace.launches, 1)
+            XCTAssertTrue(f.workspace.terminations.isEmpty)
+        }
+    }
+
+    func testCorrectionTerminationNotificationDoesNotScheduleAgain() async throws {
+        for client in ClientKind.allCases {
+            let f = try ControllerFixture(client: client)
+            f.clock.step = 0
+            let bare = f.bare()
+            f.controller.startMonitoring()
+            defer { f.controller.stopMonitoring() }
+            await f.drain()
+            XCTAssertEqual(f.workspace.terminations, [bare.identity])
+            XCTAssertEqual(f.workspace.launches, 0)
+            f.workspace.notifyTermination(bare)
+            await f.drain()
+            XCTAssertEqual(f.workspace.launches, 1)
+            XCTAssertEqual(f.controller.state(for: f.profile), .running)
+        }
+    }
+
+    func testTerminatedCopyAndOfficialUpdateReopenOnlyOnce() async throws {
+        for client in ClientKind.allCases {
+            for officialFirst in [false, true] {
+                let f = try ControllerFixture(client: client)
+                f.clock.step = 0
+                let process = f.workspace.add(pid: 701, app: f.official, args: ["fake", "--user-data-dir=" + f.files.store.directories(for: f.profile).data!.path], bundle: f.bundleID)
+                f.controller.startMonitoring()
+                defer { f.controller.stopMonitoring() }
+                var info = try XCTUnwrap(ClientLocator.info(f.official))
+                info["CFBundleShortVersionString"] = "2.0"
+                try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: f.official.appendingPathComponent("Contents/Info.plist"))
+                f.workspace.notifyTermination(process)
+                _ = f.workspace.add(pid: 702, started: 101, app: f.official, args: ["fake"], bundle: f.bundleID)
+                f.clock.value.addTimeInterval(5)
+                if officialFirst {
+                    try f.controller.refresh()
+                    XCTAssertNotNil(f.controller.updateTask)
+                }
+                f.workspace.notifyTermination(f.bare())
+                await f.drain()
+                XCTAssertEqual(f.workspace.launches, 1)
+                XCTAssertEqual(f.controller.state(for: f.profile), .running)
+            }
+        }
+    }
+
     func testCorruptCatalogClearsLastClaudeBeforeThrowing() throws {
         let f = try ControllerFixture()
         let process = f.workspace.add(pid: 700, app: f.official, args: ["fake"])
@@ -208,22 +436,22 @@ final class InstanceControllerTests: XCTestCase {
         XCTAssertEqual(f.controller.state(for: f.profile), .stopped)
     }
 
-    func testBareCorrectionWaitsFiveSecondsBeforeTerminateAndReopen() async throws {
+    func testBareCorrectionWaitsHalfASecondBeforeTerminateAndReopen() async throws {
         let f = try ControllerFixture()
         f.clock.step = 0
         f.workspace.removeOnTerminate = true
-        let bare = f.workspace.add(pid: 800, started: 99,
+        let bare = f.workspace.add(pid: 800, started: 100,
                                    app: f.files.paths.runtimes.appendingPathComponent("\(f.profile.id.uuidString)/Claude 工作.app"), args: ["fake"])
         f.controller.startMonitoring()
         defer { f.controller.stopMonitoring() }
         await f.drain()
         XCTAssertTrue(f.workspace.terminations.isEmpty)
         XCTAssertEqual(f.workspace.launches, 0)
-        f.clock.value = Date(timeIntervalSince1970: 103.9)
+        f.clock.value = Date(timeIntervalSince1970: 100.4)
         try f.controller.refresh()
         await f.drain()
         XCTAssertTrue(f.workspace.terminations.isEmpty)
-        f.clock.value = Date(timeIntervalSince1970: 104)
+        f.clock.value = Date(timeIntervalSince1970: 100.5)
         await f.drain()
         XCTAssertEqual(f.workspace.terminations, [bare.identity])
         XCTAssertEqual(f.workspace.launches, 1)
@@ -234,7 +462,7 @@ final class InstanceControllerTests: XCTestCase {
             let f = try ControllerFixture()
             f.clock.step = 0
             let app = f.files.paths.runtimes.appendingPathComponent("\(f.profile.id.uuidString)/Claude 工作.app")
-            _ = f.workspace.add(pid: 801, started: 99, app: app, args: ["fake"])
+            _ = f.workspace.add(pid: 801, started: 100, app: app, args: ["fake"])
             f.controller.startMonitoring()
             defer { f.controller.stopMonitoring() }
             await f.drain()
