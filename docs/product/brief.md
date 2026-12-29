@@ -14,7 +14,7 @@ Claude 桌面版在不同邮箱的账号之间切换要先退出登录。Codex �
 
 ## 主打哪句话
 
-README 用维护者自己写的一句开头：**Run several profiles of the same app, each with its own account.**（同一个应用，开多个分身，各登各的账号。）
+2026-12-29，维护者选定 README 的开头：**The free multi-instance app for Mac.**（免费的 Mac 应用多开 App。）网站和应用的"关于"页也用这一句。独立账号不是卖点，Claude 和 Codex 只作为目前支持的应用提及。
 
 备选，目前没有使用：Work and personal AI accounts, side by side.（工作和个人的 AI 账号，同时开着。）两句里都不出现别家的商标。
 
