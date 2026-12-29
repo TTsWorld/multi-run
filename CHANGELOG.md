@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3 (preview)
+
+- Fixed: after Claude or Codex updated itself inside a profile, it came back as the default profile, or not at all if the default one was already open. MultiRun now reopens the profile you updated. Keep MultiRun running while you update.
+- Fixed: when several profiles opened at once, a Codex profile could be running without showing a window. MultiRun now waits for each Codex window, up to ten seconds, before opening the next profile.
+
 ## 1.0.2 (preview)
 
 - Fixed: a Claude group started from existing settings still pointed at the original plugin folders, so changing plugins in the group could change the originals. Groups made with earlier versions aren’t corrected: start a new one from the default account’s settings. Session history stays in the old group.
