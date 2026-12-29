@@ -21,8 +21,7 @@ def scenario(harness):
     (ha / "config.toml").write_text(f'model_reasoning_effort = "low"\n\n[projects."{ha}/work"]\ntrust_level = "trusted"\n')
     (hb / "config.toml").write_text('model_reasoning_effort = "high"\n')
     harness.cli("group", "set", "A", "团队")
-    pa = harness.open_visible("A")
-    pb = harness.open_visible("B")
+    pa, pb = map(int, harness.cli("open", "codex/A", "codex/B").stdout.splitlines())
     harness.check_pair("A", "B", pa, pb)
     links = [ha / "AGENTS.md", ha / "skills/demo"]
     harness.check("分组的指令和技能链接正确", all(p.is_symlink() and p.resolve().is_relative_to(shared) for p in links),

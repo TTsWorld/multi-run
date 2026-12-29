@@ -68,6 +68,37 @@ final class InstanceControllerLifecycleTests: XCTestCase {
         }
     }
 
+    func testOpenAllAndAutoOpenWaitForDefaultCodexWindow() async throws {
+        for atLaunch in [false, true] {
+            let f = try ControllerFixture(client: .codex)
+            let defaultProfile = Profile.system(.codex)
+            try f.files.store.apply(ProfileChanges(opensAtLaunch: true), to: defaultProfile)
+            try f.files.store.apply(ProfileChanges(opensAtLaunch: true), to: f.profile)
+            f.clock.step = 0
+            f.workspace.visibleWindowPIDs = []
+            var allTask: Task<[String], Never>?
+            if atLaunch {
+                f.controller.openAtLaunch()
+                f.clock.value.addTimeInterval(1)
+            } else {
+                allTask = Task { await f.controller.openAll(.codex) }
+            }
+            defer { f.controller.stopMonitoring(); allTask?.cancel() }
+            await f.drain()
+            XCTAssertEqual(f.workspace.launches, 1)
+            XCTAssertEqual(f.controller.state(for: defaultProfile), .running)
+            XCTAssertEqual(f.controller.state(for: f.profile), .starting)
+            f.workspace.visibleWindowPIDs = [101]
+            await f.drain()
+            XCTAssertEqual(f.workspace.launches, 2)
+            XCTAssertEqual(f.controller.state(for: f.profile), .running)
+            if let allTask {
+                let errors = await allTask.value
+                XCTAssertTrue(errors.isEmpty)
+            }
+        }
+    }
+
     func testExitOptionSkipsDefaultDoesNotWaitForClientAndStopsWithinEightSeconds() async throws {
         let f = try ControllerFixture()
         _ = f.workspace.add(pid: 601, app: f.official, args: ["fake"])

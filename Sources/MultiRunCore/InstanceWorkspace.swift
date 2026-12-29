@@ -14,11 +14,13 @@ public protocol InstanceWorkspace: AnyObject {
     func activate(_ process: ProcessIdentity)
     func terminate(_ process: ProcessIdentity) -> Bool
     func isAlive(_ process: ProcessIdentity) -> Bool
+    func hasVisibleWindow(pid: pid_t) -> Bool
     func observeChanges(_ changed: @escaping (InstanceWorkspaceChange) -> Void) -> () -> Void
 }
 
 public extension InstanceWorkspace {
     func observeChanges(_ changed: @escaping (InstanceWorkspaceChange) -> Void) -> () -> Void { {} }
+    func hasVisibleWindow(pid: pid_t) -> Bool { true }
     func isAlive(_ process: ProcessIdentity) -> Bool {
         process.startedAt != nil && ProcessInspector.identity(pid: process.pid) == process
     }
@@ -71,6 +73,17 @@ public final class SystemInstanceWorkspace: InstanceWorkspace {
                     else { continuation.resume(throwing: MultiRunError(L("系统没有返回客户端进程，请稍后重试。", "macOS didn’t return the client’s process. Try again in a moment."))) }
                 }
             }
+        }
+    }
+    public func hasVisibleWindow(pid: pid_t) -> Bool {
+        let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        return windows.contains { window in
+            guard window[kCGWindowOwnerPID as String] as? pid_t == pid,
+                  window[kCGWindowLayer as String] as? Int == 0,
+                  let alpha = window[kCGWindowAlpha as String] as? Double, alpha > 0,
+                  let bounds = window[kCGWindowBounds as String] as? [String: Double],
+                  let width = bounds["Width"], let height = bounds["Height"] else { return false }
+            return width > 200 && height > 200
         }
     }
     public func activate(_ process: ProcessIdentity) {

@@ -43,6 +43,7 @@ public final class InstanceController: ObservableObject {
     var userQuit: Set<UUID> = []
     var recentlyQuit: [UUID: Date] = [:]
     private var launches: [UUID: Task<pid_t, Error>] = [:]
+    private var pendingLaunch: LaunchReply?
     private var returnedProcesses: [ProcessIdentity: ApplicationProcess] = [:]
     var ownLaunches: Set<ProcessIdentity> = []
     private var knownProfilePIDs: [pid_t: UUID] = [:]
@@ -319,6 +320,7 @@ public final class InstanceController: ObservableObject {
     }
 
     private final class LaunchReply {
+        var startedAt: Date?
         var result: Result<ApplicationProcess, Error>?
     }
 
@@ -335,19 +337,36 @@ public final class InstanceController: ObservableObject {
         }
         let app = runtimes.application(for: profile, official: official.url, profileIsRunning: false, isRunning: isApplicationRunning)
         let plan = try LaunchPlan(profile: profile, applicationURL: app, directories: store.directories(for: profile))
+        while let pending = pendingLaunch {
+            try Task.checkCancellation()
+            if let startedAt = pending.startedAt, now().timeIntervalSince(startedAt) >= 10 { break }
+            if let result = pending.result {
+                guard let process = try? result.get(), !process.isTerminated,
+                      process.identity.startedAt == nil || workspace.isAlive(process.identity),
+                      !workspace.hasVisibleWindow(pid: process.identity.pid) else { break }
+            }
+            await pause()
+        }
         try Task.checkCancellation()
         let reply = LaunchReply()
-        let deadline = now().addingTimeInterval(20)
+        // 先占住启动位置，避免其他任务抢在系统启动请求发出之前放行。
+        pendingLaunch = reply
+        var confirmed = false
         let workspace = self.workspace
         let request = Task { @MainActor in
             do {
                 try Task.checkCancellation()
+                reply.startedAt = now()
+                if profile.client == .claude { pendingLaunch = nil }
                 reply.result = .success(try await workspace.launch(plan))
             }
             catch { reply.result = .failure(error) }
         }
-        defer { request.cancel() }
-        while now() < deadline {
+        defer {
+            request.cancel()
+            if !confirmed && pendingLaunch === reply { pendingLaunch = nil }
+        }
+        while reply.startedAt.map({ now().timeIntervalSince($0) < 20 }) ?? true {
             try Task.checkCancellation()
             if let result = reply.result {
                 var process: ApplicationProcess
@@ -373,6 +392,7 @@ public final class InstanceController: ObservableObject {
                     returnedProcesses[process.identity] = process
                     if isMonitoring { knownProfilePIDs[process.identity.pid] = id }
                     if profile.client == .claude { onClaudeLaunched?() }
+                    confirmed = true
                     return process.identity.pid
                 }
             }

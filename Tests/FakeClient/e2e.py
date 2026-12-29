@@ -69,8 +69,8 @@ class Harness:
             time.sleep(0.15)
         raise TimeoutError(description)
 
-    def command(self, *arguments, success=True):
-        result = subprocess.run([str(CLI), *arguments], env=self.env, capture_output=True, text=True, timeout=25)
+    def command(self, *arguments, success=True, timeout=25):
+        result = subprocess.run([str(CLI), *arguments], env=self.env, capture_output=True, text=True, timeout=timeout)
         if success and result.returncode:
             raise RuntimeError("命令行操作失败：" + result.stderr.strip())
         return result
@@ -395,7 +395,8 @@ class Harness:
         self.check(client + " 默认 path 使用隔离用户目录", Path(self.command("path", client + "/default", "--home").stdout.strip())
                     .resolve() == (self.root / "user" / (".claude" if client == "claude" else ".codex")).resolve())
         self.check("version 命令有结果", bool(self.command("version").stdout.strip()))
-        opened = json.loads(self.command("open", "--all", client, "--json").stdout)
+        # 三个假 Codex 没有窗口，前两个各等满 10 秒才放行。
+        opened = json.loads(self.command("open", "--all", client, "--json", timeout=45 if client == "codex" else 25).stdout)
         self.check(client + " 全部打开包含默认配置并返回完整 JSON", len(opened) == len(same)
                    and all(row["pid"] and row["dataDirectory"] and row["homeDirectory"] and row["applicationPath"] for row in opened))
         refused = self.command("remove", a["id"], success=False)

@@ -578,7 +578,7 @@ class RealClient:
         return self.cli.open(self.client + "/" + name)
 
     def open_visible(self, name):
-        """打开并等窗口出现。Codex 在启动途中失去焦点时可能不显示窗口，所以逐个打开。"""
+        """打开单个分身并验收其窗口出现。"""
         pid = self.open(name)
         wait(lambda: any(row[1] > 200 and row[2] > 200 for row in windows([pid])), f"等待 {name} 的真实客户端窗口", 45,
              actual=lambda: windows([pid]))

@@ -19,6 +19,7 @@ final class FakeWorkspace: InstanceWorkspace {
     var arguments: [pid_t: [String]] = [:]
     var launches = 0
     var launchStartedAt: Date?
+    var visibleWindowPIDs: Set<pid_t>?
     var activations: [ProcessIdentity] = []
     var terminations: [ProcessIdentity] = []
     var failLaunch = false
@@ -52,6 +53,7 @@ final class FakeWorkspace: InstanceWorkspace {
     func isAlive(_ identity: ProcessIdentity) -> Bool {
         (processList + hiddenProcesses).contains { !$0.isTerminated && $0.identity == identity }
     }
+    func hasVisibleWindow(pid: pid_t) -> Bool { visibleWindowPIDs?.contains(pid) ?? true }
 
     func launch(_ plan: LaunchPlan) async throws -> ApplicationProcess {
         recorder?.record("workspace.launch", [plan.applicationURL.path] + plan.arguments)
@@ -101,13 +103,19 @@ final class ControllerFixture {
     let actions = RuntimeActions()
     let controller: InstanceController
 
-    init(client: ClientKind = .claude) throws {
+    init(client: ClientKind = .claude, bothClients: Bool = false) throws {
         files = try Fixture()
         workspace.recorder = SystemCallRecorder(file: files.paths.systemCalls)
         let store = files.store
         profile = try store.create(client: client, name: "工作")
         official = try files.app(bundle: "test.\(client.rawValue)")
-        let locator = ClientLocator(options: DevelopmentOptions(environment: ["MULTIRUN_\(client.rawValue.uppercased())_APP": official.path]),
+        var environment = ["MULTIRUN_\(client.rawValue.uppercased())_APP": official.path]
+        if bothClients {
+            let other: ClientKind = client == .claude ? .codex : .claude
+            let otherApp = try files.app("Other", bundle: "test.\(other.rawValue)")
+            environment["MULTIRUN_\(other.rawValue.uppercased())_APP"] = otherApp.path
+        }
+        let locator = ClientLocator(options: DevelopmentOptions(environment: environment),
                                     home: files.root, applications: files.root, registered: { _ in nil })
         let workspace = self.workspace, clock = self.clock
         controller = InstanceController(store: store, runtimes: actions.store(root: files.paths.runtimes), locator: locator,
@@ -674,6 +682,145 @@ final class InstanceControllerTests: XCTestCase {
         let firstPID = try await first.value, secondPID = try await second.value
         XCTAssertEqual(firstPID, secondPID)
         XCTAssertEqual(f.workspace.launches, 1)
+    }
+
+    func testCodexWindowBlocksBothClientsWithoutDelayingItsOwnOpen() async throws {
+        for client in ClientKind.allCases {
+            let f = try ControllerFixture(client: .codex, bothClients: true)
+            f.workspace.visibleWindowPIDs = []
+            let started = f.clock.value
+            let pid = try await f.controller.open(.system(.codex))
+            XCTAssertLessThan(f.clock.value.timeIntervalSince(started), 10)
+            XCTAssertEqual(f.controller.state(for: .system(.codex)), .running)
+
+            let next = try f.files.store.create(client: client, name: "下一个")
+            f.clock.step = 0
+            let opening = Task { try await f.controller.open(next) }
+            await f.drain()
+            XCTAssertEqual(f.workspace.launches, 1)
+            XCTAssertEqual(f.controller.state(for: next), .starting)
+            f.workspace.visibleWindowPIDs = [pid]
+            let nextPID = try await opening.value
+            XCTAssertEqual(nextPID, 102)
+        }
+    }
+
+    func testConcurrentCodexOpensWaitForEachNewWindowIncludingPendingCallback() async throws {
+        let f = try ControllerFixture(client: .codex)
+        let second = try f.files.store.create(client: .codex, name: "第二")
+        let third = try f.files.store.create(client: .codex, name: "第三")
+        f.clock.step = 0
+        f.workspace.visibleWindowPIDs = []
+        f.workspace.delayLaunch = true
+        let first = Task { try await f.controller.open(f.profile) }
+        await f.drain()
+        XCTAssertEqual(f.workspace.launches, 1)
+        f.workspace.delayLaunch = false
+        let next = Task { try await f.controller.open(second) }
+        let last = Task { try await f.controller.open(third) }
+        await f.drain()
+        XCTAssertEqual(f.workspace.launches, 1)
+        XCTAssertEqual(f.controller.state(for: second), .starting)
+        XCTAssertEqual(f.controller.state(for: third), .starting)
+        f.workspace.gate?.resume(); f.workspace.gate = nil
+        let pid = try await first.value
+        await f.drain()
+        XCTAssertEqual(f.workspace.launches, 1)
+        f.workspace.visibleWindowPIDs = [pid]
+        await f.drain()
+        XCTAssertEqual(f.workspace.launches, 2)
+        f.workspace.visibleWindowPIDs = [pid, 102]
+        let pids = try await [next.value, last.value]
+        XCTAssertEqual(Set(pids), [102, 103])
+    }
+
+    func testCodexExitFailureAndWindowTimeoutReleaseTheNextLaunch() async throws {
+        for reason in ["exit", "failure", "timeout"] {
+            let f = try ControllerFixture(client: .codex)
+            let next = try f.files.store.create(client: .codex, name: "下一个")
+            f.clock.step = 0
+            f.workspace.visibleWindowPIDs = []
+            f.workspace.delayLaunch = true
+            f.workspace.failLaunch = reason == "failure"
+            let first = Task { try await f.controller.open(f.profile) }
+            await f.drain()
+            let started = f.clock.value
+            f.workspace.failLaunch = false
+            f.workspace.delayLaunch = false
+            let opening = Task { try await f.controller.open(next) }
+            await f.drain()
+            XCTAssertEqual(f.workspace.launches, 1, reason)
+            f.workspace.gate?.resume(); f.workspace.gate = nil
+            if reason == "failure" {
+                do { _ = try await first.value; XCTFail("应报告启动失败") } catch {}
+            } else {
+                _ = try await first.value
+                if reason == "exit" {
+                    f.workspace.processList.removeAll()
+                } else {
+                    f.clock.value = started.addingTimeInterval(9.9)
+                    await f.drain()
+                    XCTAssertEqual(f.workspace.launches, 1)
+                    f.clock.value = started.addingTimeInterval(10)
+                }
+            }
+            let pid = try await opening.value
+            XCTAssertEqual(pid, 102, reason)
+        }
+    }
+
+    func testClaudeLaunchDoesNotWaitForWindow() async throws {
+        let f = try ControllerFixture(bothClients: true)
+        f.workspace.visibleWindowPIDs = []
+        let started = f.clock.value
+        _ = try await f.controller.open(f.profile)
+        _ = try await f.controller.open(.system(.codex))
+        XCTAssertLessThan(f.clock.value.timeIntervalSince(started), 10)
+        XCTAssertEqual(f.workspace.launches, 2)
+    }
+
+    func testCancelWaitingLaunchLeavesNextLaunchBlockedUntilWindowAppears() async throws {
+        let f = try ControllerFixture(client: .codex)
+        let cancelled = try f.files.store.create(client: .codex, name: "取消")
+        let next = try f.files.store.create(client: .codex, name: "下一个")
+        f.clock.step = 0
+        f.workspace.visibleWindowPIDs = []
+        let pid = try await f.controller.open(f.profile)
+        let waiting = Task { try await f.controller.open(cancelled) }
+        await f.drain()
+        XCTAssertEqual(f.controller.state(for: cancelled), .starting)
+        waiting.cancel()
+        do { _ = try await waiting.value; XCTFail("应取消启动") }
+        catch { XCTAssertTrue(error is CancellationError) }
+        XCTAssertEqual(f.controller.state(for: cancelled), .stopped)
+        XCTAssertNoThrow(try f.files.store.acquireProfileLock(cancelled.id))
+        let opening = Task { try await f.controller.open(next) }
+        await f.drain()
+        XCTAssertEqual(f.workspace.launches, 1)
+        f.workspace.visibleWindowPIDs = [pid]
+        let nextPID = try await opening.value
+        XCTAssertEqual(nextPID, 102)
+    }
+
+    func testOwnershipTimeoutStartsAfterWindowWait() async throws {
+        let f = try ControllerFixture(client: .codex)
+        let next = try f.files.store.create(client: .codex, name: "下一个")
+        f.clock.step = 0
+        f.workspace.visibleWindowPIDs = []
+        _ = try await f.controller.open(f.profile)
+        let started = f.clock.value
+        f.workspace.omitArguments = true
+        let opening = Task { try await f.controller.open(next) }
+        await f.drain()
+        f.clock.value = started.addingTimeInterval(10)
+        await f.drain()
+        XCTAssertEqual(f.workspace.launches, 2)
+        f.clock.value = started.addingTimeInterval(29)
+        await f.drain()
+        XCTAssertEqual(f.controller.state(for: next), .starting)
+        f.clock.value = started.addingTimeInterval(30)
+        do { _ = try await opening.value; XCTFail("归属不能确认应超时") }
+        catch { XCTAssertTrue(error.localizedDescription.contains("20 秒")) }
     }
 
     func testLaunchFailureAndImmediateExitReturnToStopped() async throws {
